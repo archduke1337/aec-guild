@@ -33,5 +33,5 @@ try{
       throw e;
     }
   }
-  console.log(apply?"Expired jobs: "+expired+"; skipped/conflicted: "+skipped:"Eligible jobs in first batch: "+due.rows.length+" (no writes)");
+  console.log(apply?"Expired jobs: "+expired+"; skipped/conflicted: "+skipped+(due.rows.length===50?"; WARNING: batch limit reached, re-run to process remaining rows":""):"Eligible jobs in first batch: "+due.rows.length+" (no writes)");
 }catch(e){console.error("Expiry reconciliation stopped:",e?.code?"Provider status "+e.code:"Check credentials, flags and provider state.");process.exitCode=1;}
