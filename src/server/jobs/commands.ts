@@ -94,9 +94,12 @@ export async function applyJobCommand(data:JobData,actor:StaffIdentity,config:Jo
       await data.patch("jobs",id,{status:"published",publishedBy:actor.userId,publishedAt:date,revision:next});await lockParent(data,parent);
       return event("job",id,"published","approved");
     case "close_job":
+    case "close_job":{
       requirePermission(actor,"job.close",job);check(["published","approved","review_requested","draft"].includes(job.status),"invalid");
-      await data.patch("jobs",id,{status:effectiveJobStatus(job,now)==="expired"?"expired":"closed",closedAt:date,closureReason:c.reason,revision:next});
-      return event("job",id,effectiveJobStatus(job,now)==="expired"?"expired":"closed",job.status,c.reason);
+      const closedStatus=effectiveJobStatus(job,now)==="expired"?"expired":"closed";
+      await data.patch("jobs",id,{status:closedStatus,closedAt:date,closureReason:c.reason,revision:next});
+      return event("job",id,closedStatus,job.status,c.reason);
+    }
     case "reopen_job":
       requirePermission(actor,"job.approve",job);check(["closed","expired"].includes(effectiveJobStatus(job,now))&&validFuture(c.expiresAt,now,90),"invalid");data.assertActive(parent);
       await data.patch("jobs",id,{status:"draft",expiresAt:canonicalDate(c.expiresAt),revision:next,...clearance});await lockParent(data,parent);
