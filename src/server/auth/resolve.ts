@@ -40,5 +40,5 @@ export async function resolveStaff(secret: string, teamId: string): Promise<Staf
 /** Revoke only the current Appwrite session. */
 export async function revokeSession(secret: string) {
   try { await createSessionClient(secret).account.deleteSession({sessionId:"current"}); }
-  catch (error) { if (mfaRequired(error) || ![401,404].includes(providerCode(error)??0)) throw error; }
+  catch (error) { if (![401,404].includes(providerCode(error)??0)) throw error; }
 }
