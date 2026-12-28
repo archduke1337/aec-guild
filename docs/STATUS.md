@@ -1,53 +1,59 @@
-# Implementation status — Phase 2 (v0.3.0)
+# Implementation status — Phase 3 (v0.4.0)
 
 ## Implemented in source
-- Phase 0 public site, offline-only PWA and Phase 1 SSR staff authentication,
-  MFA/recovery gates, RBAC/ABAC, scoped read-only workspace and audit retained.
-  Restored the MFA-required exception handling in session revocation to fix a
-  post-Phase-1 regression (no false logout confirmation).
-- Phase 2 guest employer requirement, candidate registration and contact/privacy
-  inquiry forms, strict validation, explicit notice version, required
-  purpose-specific consent, optional independent marketing opt-in, Turnstile,
-  bounded same-origin API and durable shared rate counters.
-- Transactional ingestion: subject + receipt + grants + audit + outbox
-  intents, deterministic team-scoped identity and HMAC payload fingerprint,
-  confirmed commit or safe retry, candidate duplicate-review hint (no merge).
-- Additive migration 002 extends five of the existing 15 private tables.
-  No destructive changes or server installation.
-- Manager same-team candidate/lead and contact queues, assigned recruiter read
-  scope, fail-closed current-purpose consent checks, verified manager
-  withdrawal with append-only event and audit; owner has no implicit grant.
-- Separate explicit-project Appwrite Messaging worker with leases, bounded
-  retry, deterministic provider ID, recipient restrictions, reconciliation and
-  guest delivery blocked by default. No live provider action.
-- Existing self-hosted Appwrite architecture; Vercel remains application host.
-  Full setup/architecture and release checklist in PHASE_TWO_INTAKE.md.
+- Phase 0 public site, offline-only PWA; Phase 1 staff SSR auth, MFA/recovery,
+  scoped RBAC+ABAC, server-only Appwrite permissions and operational audit.
+  Phase 2 employer/candidate/contact guest intake, durable limits and verified
+  challenge contract, atomic receipt/consent/audit/outbox, manual withdrawal
+  and candidate duplicate hints. Existing protections preserved.
+- Phase 3 manager assignment, lead qualification and transactional conversion
+  to organization/contact/draft mandate, independent employer legitimacy
+  review and approved terms reference, mandate activation/hold/closure.
+- Candidate review/activation and unique per-mandate submissions, independent
+  stage progression, screening and shortlist, required reason and immutable
+  application-level events, manager/recruiter scope and parent consent checks.
+- Scoped employer introduction permission, expiry and verified withdrawal,
+  manual disclosure and interview scheduling/outcome records, offer and hired
+  with atomic single-count capacity; separate release gate, no external sends.
+- Private follow-up queue, due date, status transition and actor/revision checks;
+  audited command receipts, stable retry keys and conflict handling.
+- Migration v3 adds seven private tables (22 total), optional columns and
+  indexes for existing tables. No destructive change or server installation.
+- Existing self-hosted Appwrite architecture and Vercel target, documented
+  routes, source tree, security invariants and operations in
+  PHASE_THREE_RECRUITMENT.md. Phase 2 remains documented separately.
 
 ## Local verification (28 December 2026)
-- Offline schema plan: 15 private tables; merged schema v2 validated.
-- ESLint, strict TypeScript and production Next.js build passed.
-- Vitest: 73 tests passed, including mocked transaction failure/retry,
-  request and provider boundaries, purpose consent, verification and scope,
-  and notification policy. No real Appwrite calls in unit tests.
-- Playwright: 10 default-disabled foundation tests and 4 enabled synthetic
-  form tests passed on desktop/mobile Chromium emulation. Verified retry
-  identity, receipt, candidate form, withdrawal inquiry, gating and offline
-  shell. Enabled fixture intercepts challenge and intake APIs in browser.
-- Optional real provider smoke scripts added; require explicit isolated
-  Appwrite project. Not executed against a real instance.
+- Offline schema plan passed: merged v3, 22 private tables.
+- ESLint, TypeScript and Next production build passed.
+- Vitest: **85 tests passed** (14 files), including real service logic with
+  modeled SDK transactions, conflict/retry/rollback, independent candidates
+  in two mandates, stale/cross-team/role denial, scoped consent/withdrawal,
+  interview/offer prerequisites, simultaneous hire capacity and follow-ups.
+- Playwright: **20 checks passed** on desktop/mobile Chromium emulation:
+  12 baseline/gating/PWA checks, 4 synthetic intake form checks, 4 staff UI
+  checks via a loopback-only HTTPS Appwrite fixture; browser mutations
+  intercepted in a test, not committed to real Appwrite. Tests also check
+  retry identity, manager/recruiter control visibility and responsive width.
+- Real integration smoke scripts exist for staff session, intake transaction,
+  and recruitment provider conflict; none run on a real server in this task.
 
-## Remaining gates
-No server installation, live Appwrite endpoint/version/credentials, live schema
-migration, real staff session/MFA, transaction/rate concurrency or actual
-Turnstile or Messaging delivery verified during this increment. All intake
-release flags are false by default. No production deployment or real data.
-Onboarding is guest intake, not candidate or employer accounts; review is
-read-only except verified withdrawal. Assignment/CRM workflow, ATS/jobs,
-candidate-employer sharing consent, merge, CV upload/scan, organization
-accounts, marketing delivery, automated retention/deletion and full data
-subject request process remain deferred. Client privacy/consent approval,
-retention/erasure policies, operator verification procedures, abuse/WAF,
-worker scheduling and reconciliation, actual Appwrite SDK compatibility,
-provider key scope, migration replay, security assessment and UAT are required
-before live release. Application audit is not tamper-proof. Physical
-PWA install, Safari/iOS and accessibility validation remain unverified.
+## Pending release gates / deferred
+No actual Appwrite endpoint/version/project/credentials, migration on user's
+server, verified SDK conflict semantics, MFA/permissions/membership listing,
+rate concurrency, actual challenge, Messaging delivery, physical PWA tests,
+Vercel deployment or actual user UAT verified. Phase 2 and Phase 3 release flags
+default closed; scoped introduction has a separate default-closed flag. No
+real data, no server installation, no actual message or introduction sent.
+
+Manual specific consent evidence and scope withdrawal procedures, privacy
+approval, retention/deletion, real provider configuration, security assessment,
+cleanup and backup/restore remain blockers. Introduction expiry/no renewal
+and no global/reopen workflow intentionally conservative. Lead conversion
+creates a distinct organization, not an automatic merge; mandate owner fixed
+after conversion. Followups must be resolved before reassigning lead/candidate.
+Hired does not mean confirmed joining/payment. Public job publishing and job
+applications, document upload/scanning, verification, reusable CRM
+organizations/merge, full search/reporting, external email/calendar/push,
+commercial/billing, and guest portals remain later increments. No production
+readiness claim. See PHASE_TWO_INTAKE.md and PHASE_THREE_RECRUITMENT.md.

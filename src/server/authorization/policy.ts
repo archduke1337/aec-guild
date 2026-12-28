@@ -17,7 +17,7 @@ export type Scope = {
   evidenceApproved?: boolean;
   jobApproved?: boolean;
 };
-export type Action = "workspace.enter" | "staff.manage" | "lead.read" | "lead.update" | "professional.read" | "consent.manage" | "inquiry.read" | "evidence.read" | "verification.complete" | "candidate.share" | "job.publish";
+export type Action = "workspace.enter" | "staff.manage" | "lead.read" | "lead.update" | "professional.read" | "recruitment.manage" | "recruitment.read" | "consent.manage" | "inquiry.read" | "evidence.read" | "verification.complete" | "candidate.share" | "job.publish";
 
 export function authorize(actor: Actor | null, action: Action, scope: Scope = {}): boolean {
   if (!actor?.active || !actor.userId) return false;
@@ -28,8 +28,10 @@ export function authorize(actor: Actor | null, action: Action, scope: Scope = {}
   switch (action) {
     case "workspace.enter": return has(...staffRoles);
     case "staff.manage": return has("owner");
+    case "recruitment.manage":
     case "consent.manage":
     case "inquiry.read": return team && has("manager");
+    case "recruitment.read":
     case "professional.read":
     case "lead.read":
     case "lead.update": return recruitmentScope;

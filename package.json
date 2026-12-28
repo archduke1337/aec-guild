@@ -1,6 +1,6 @@
 {
   "name": "aec-guild",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "packageManager": "pnpm@11.25.0",
   "engines": {
@@ -22,7 +22,9 @@
     "appwrite:prune-rates": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.provision scripts/prune-auth-rates.mjs",
     "appwrite:dispatch-intake": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.notifications scripts/dispatch-intake.mjs",
     "test:e2e:intake": "playwright test --config playwright.intake.config.ts",
-    "test:integration:intake": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.integration tests/integration/intake-smoke.mjs"
+    "test:integration:intake": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.integration tests/integration/intake-smoke.mjs",
+    "test:e2e:recruitment": "playwright test --config playwright.recruitment.config.ts",
+    "test:integration:recruitment": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.integration tests/integration/recruitment-smoke.mjs"
   },
   "dependencies": {
     "@heroui/react": "3.2.9",

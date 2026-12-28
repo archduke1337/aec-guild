@@ -5,6 +5,7 @@ import { Wordmark } from "@/components/public-shell";
 import { currentStaff } from "@/server/auth/session";
 import { authorize } from "@/server/authorization/policy";
 import { leadListScope } from "@/server/authorization/lead-scope";
+import { getRecruitmentConfig } from "@/config/recruitment-env";
 export const dynamic="force-dynamic";
 export const metadata={title:"Staff workspace",robots:{index:false,follow:false}};
 export default async function WorkspaceLayout({children}:{children:ReactNode}) {
@@ -19,6 +20,7 @@ export default async function WorkspaceLayout({children}:{children:ReactNode}) {
         <Link prefetch={false} className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-white" href="/workspace">Overview</Link>
         {leadListScope(actor)&&<Link prefetch={false} className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-white" href="/workspace/leads">Employer leads</Link>}
         {leadListScope(actor)&&<Link prefetch={false} className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-white" href="/workspace/professionals">Candidate registrations</Link>}
+        {leadListScope(actor)&&getRecruitmentConfig(process.env)&&<>{[["Hiring mandates","requirements"],["Recruitment pipeline","recruitment"],["Follow-ups","follow-ups"]].map(([label,path])=><Link key={path} prefetch={false} className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-white" href={"/workspace/"+path}>{label}</Link>)}</>}
         {authorize(actor,"consent.manage",{confirmedTeamAccess:true})&&<Link prefetch={false} className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-white" href="/workspace/privacy">Inquiries & privacy</Link>}
         {authorize(actor,"staff.manage")&&<Link prefetch={false} className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-white" href="/workspace/staff">Staff directory</Link>}
       </nav><div className="mt-5 border-t border-[#d8dfd8] pt-4 text-sm"><p className="break-words font-semibold">{actor.displayName}</p><p className="mt-1 break-words text-[#566560]">{actor.roles.join(" · ")}</p></div></aside>

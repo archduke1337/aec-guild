@@ -1,0 +1,44 @@
+import { createHash } from "node:crypto";
+import { expect,test } from "@playwright/test";
+const hash=(s:string)=>createHash("sha256").update(s).digest("hex").slice(0,36);
+const req=hash("requirement:converted-lead"),sub=hash("submission:"+req+":candidate");
+test("manager has conversion controls, mandate detail, pipeline and retry feedback",async({page,context})=>{
+  await context.addCookies([{name:"aec_staff_dev",value:"synthetic-manager-session",url:"http://127.0.0.1:3002",httpOnly:true,sameSite:"Strict"}]);
+  await page.goto("/workspace/leads/new-lead");
+  await expect(page.getByRole("heading",{name:"Synthetic Studio"})).toBeVisible();
+  const form=page.getByRole("form",{name:"Convert to draft mandate"});
+  await expect(form).toBeVisible();
+  const keys:string[]=[];
+  await page.route("**/api/v1/staff/recruitment",async route=>{
+    const payload=route.request().postDataJSON();
+    expect(payload).toMatchObject({action:"convert_lead",id:"new-lead",revision:1,attested:true});
+    expect(payload).not.toHaveProperty("teamId");keys.push(payload.op);
+    await route.fulfill(keys.length===1?{status:503,json:{ok:false,code:"UNCONFIRMED"}}:{status:200,json:{ok:true,code:"REPLAYED"}});
+  });
+  await form.getByRole("checkbox").check();await form.getByRole("button").click();
+  await expect(form.getByRole("status")).toContainText("Keep the details unchanged");
+  await form.getByRole("button").click();
+  await expect(form.getByRole("status")).toContainText("Change saved and confirmed");
+  expect(keys).toHaveLength(2);expect(keys[0]).toBe(keys[1]);
+  await page.goto("/workspace/requirements/"+req);
+  await expect(page.getByRole("heading",{name:"BIM Coordinator"})).toBeVisible();
+  await expect(page.getByText("0 / 2",{exact:true})).toBeVisible();
+  await page.getByRole("link",{name:/Synthetic Candidate/}).click();
+  await expect(page).toHaveURL(new RegExp(sub));
+  await expect(page.getByText("Introduction and interview recording are disabled",{exact:false})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Record verified specific consent"})).toHaveCount(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
+});
+test("recruiter cannot access manager controls, can inspect own pipeline and follow-ups",async({page,context})=>{
+  await context.addCookies([{name:"aec_staff_dev",value:"synthetic-recruiter-session",url:"http://127.0.0.1:3002",httpOnly:true,sameSite:"Strict"}]);
+  await page.goto("/workspace/leads/new-lead");
+  await expect(page.getByRole("heading",{name:"Synthetic Studio"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Convert to draft mandate"})).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"Assign lead"})).toHaveCount(0);
+  await page.goto("/workspace/recruitment?stage=shortlisted");
+  await expect(page.getByRole("link",{name:/Synthetic Candidate/})).toBeVisible();
+  await page.goto("/workspace/follow-ups");
+  await expect(page.getByRole("heading",{name:"Review candidate shortlist"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Update follow-up"})).toBeVisible();
+  await expect(page.getByRole("link",{name:"Open related record"})).toHaveAttribute("href","/workspace/requirements/"+req);
+});

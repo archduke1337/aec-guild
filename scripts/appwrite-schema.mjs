@@ -3,12 +3,16 @@ import { Client, TablesDB } from "node-appwrite";
 
 const baseManifest = JSON.parse(await readFile(new URL("../appwrite/schema/001-phase-one.json", import.meta.url), "utf8"));
 const deltaManifest = JSON.parse(await readFile(new URL("../appwrite/schema/002-phase-two.json", import.meta.url), "utf8"));
+const phaseThreeManifest=JSON.parse(await readFile(new URL("../appwrite/schema/003-phase-three.json",import.meta.url),"utf8"));
 export function mergeManifest(base, delta) {
-  if (base.version!==1 || delta.version!==2) throw new Error("Unexpected migration versions");
+  if (delta.version!==base.version+1 || ![2,3].includes(delta.version)) throw new Error("Unexpected migration versions");
   const result=structuredClone(base);
   for(const update of delta.tables) {
     const table=result.tables.find(item=>item.id===update.id);
-    if(!table) throw new Error("Unknown migration target: "+update.id);
+    if(!table){
+      if(delta.version!==3)throw new Error("Unknown migration target: "+update.id);
+      result.tables.push(structuredClone(update));continue;
+    }
     for(const column of update.columns){
       if(column.required || table.columns.some(old=>old.key===column.key)) throw new Error("Migration must add optional columns only: "+update.id);
       table.columns.push(column);
@@ -18,9 +22,9 @@ export function mergeManifest(base, delta) {
       table.indexes.push(index);
     }
   }
-  return {...result,version:2};
+  return {...result,version:delta.version};
 }
-export const manifest=mergeManifest(baseManifest,deltaManifest);
+export const manifest=mergeManifest(mergeManifest(baseManifest,deltaManifest),phaseThreeManifest);
 const isId = value => typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,35}$/.test(value);
 export const notFound = error => error?.code === 404;
 export async function find(fn) {
@@ -36,7 +40,7 @@ export function provisionClient(env) {
 
 export function validateManifest(schema) {
   const tableIds = new Set();
-  if (![1,2].includes(schema.version) || !Array.isArray(schema.tables) || !schema.tables.length) throw new Error("Invalid schema manifest");
+  if (![1,2,3].includes(schema.version) || !Array.isArray(schema.tables) || !schema.tables.length) throw new Error("Invalid schema manifest");
   for (const table of schema.tables) {
     if (!isId(table.id) || tableIds.has(table.id)) throw new Error("Duplicate/invalid table");
     tableIds.add(table.id);

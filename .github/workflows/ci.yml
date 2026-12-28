@@ -21,3 +21,4 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
       - run: pnpm test:e2e:intake
+      - run: pnpm test:e2e:recruitment
