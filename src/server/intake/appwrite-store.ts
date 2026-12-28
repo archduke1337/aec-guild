@@ -5,8 +5,8 @@ import { normalizeEmail,normalizePhone } from "@/domains/intake/plan";
 import { providerCode } from "@/server/auth/resolve";
 import type { IntakeStore } from "./submit";
 
-export function createIntakeStore():IntakeStore{
-  const {tables,databaseId}=createRuntimeClient();
+export function createIntakeStore(db:Pick<ReturnType<typeof createRuntimeClient>,"tables"|"databaseId">=createRuntimeClient()):IntakeStore{
+  const {tables,databaseId}=db;
   return {
     readReceipt:async rowId=>{
       try{return await tables.getRow({databaseId,tableId:"intake_submissions",rowId});}

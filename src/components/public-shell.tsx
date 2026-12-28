@@ -27,7 +27,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4 md:px-10">
           <Wordmark />
           <nav aria-label="Main navigation" className="order-3 flex w-full flex-wrap gap-x-6 gap-y-2 text-sm text-[#465a52] md:order-none md:w-auto">
-            {navigation.map((item) => <Link key={item.href} href={item.href} className="py-1 transition hover:text-[#192d29] hover:underline">{item.label}</Link>)}
+            {navigation.map((item) => <Link key={item.href} href={item.href} prefetch={item.href==="/jobs"?false:undefined} className="py-1 transition hover:text-[#192d29] hover:underline">{item.label}</Link>)}
           </nav>
           <Link href="/employers/hire" className={buttonVariants({ variant: "primary", size: "md" }) + " shrink-0 rounded-md bg-[#192d29] text-white"}>Hire talent</Link>
         </div>

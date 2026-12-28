@@ -5,7 +5,7 @@ import { mkdtempSync,readFileSync,rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync,spawn } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash,createHmac } from "node:crypto";
 const dir=mkdtempSync(join(tmpdir(),"aec-test-cert-")),key=join(dir,"key.pem"),cert=join(dir,"cert.pem");
 execFileSync("openssl",["req","-x509","-newkey","rsa:2048","-nodes","-keyout",key,"-out",cert,"-days","1","-subj","/CN=127.0.0.1","-addext","subjectAltName=IP:127.0.0.1"],{stdio:"ignore"});
 const hash=s=>createHash("sha256").update(s).digest("hex").slice(0,36);
@@ -23,12 +23,33 @@ put("professionals",candidate,{teamId,ownerId,revision:1,fullName:"Synthetic Can
 put("candidate_submissions",sub,{teamId,ownerId,revision:3,requirementId:req,professionalId:candidate,stage:"shortlisted",screeningSummary:"Synthetic reviewed skills"});
 put("follow_ups","task",{teamId,revision:1,entityType:"hiring_requirement",entityId:req,assignedTo:ownerId,dueAt:d,status:"open",summary:"Review candidate shortlist"});
 for(const [id,subjectType,purpose] of [[lead,"employer_lead","hiring_request_processing"],["new-lead","employer_lead","hiring_request_processing"],[candidate,"professional","recruitment_processing"]])put("consent_records","grant-"+id,{teamId,subjectType,subjectId:id,purpose,policyVersion:"synthetic-v1",status:"granted",source:"test",grantedAt:d});
+const jobSecret="synthetic-jobs-secret-never-production";
+const jobEnabled=process.env.AEC_TEST_JOBS==="true";
+if(jobEnabled){
+  put("staff_profiles","publisher",{teamId,authUserId:"publisher",displayName:"Synthetic Publisher",active:true,timezone:"Asia/Kolkata"});
+  members.push({$id:"membership-publisher",userId:"publisher",teamId,roles:["publisher"],confirm:true});
+  const now=Date.now(),earlier=new Date(now-86400000*2).toISOString(),live=new Date(now+86400000*10).toISOString(),past=new Date(now-1000).toISOString();
+  const makeJob=(id,slug,status,expiresAt,title)=>{
+    const j={$id:id,teamId,ownerId,requirementId:req,slug,revision:4,applicationRevision:1,publicTitle:title,disciplineId:"bim",city:"Pune",normalizedCity:"pune",mode:"hybrid",employmentType:"permanent",expMinMonths:12,expMaxMonths:36,publicDescription:"Coordinate multidisciplinary design and construction project models.",expiresAt,status,createdBy:ownerId,approvedBy:"manager",approvedAt:earlier,publishedBy:"publisher",publishedAt:earlier};
+    j.approvalDigest=createHmac("sha256",jobSecret).update(JSON.stringify([id,teamId,req,ownerId,slug,j.publicTitle,j.disciplineId,j.city,j.normalizedCity,j.mode,j.employmentType,j.expMinMonths,j.expMaxMonths,j.publicDescription,new Date(j.expiresAt).toISOString(),j.approvedBy,new Date(j.approvedAt).toISOString()])).digest("hex");
+    put("jobs",id,j);
+  };
+  const id=hash("job:"+teamId+":"+req);
+  makeJob(id,"synthetic-bim-coordinator","published",live,"Synthetic BIM Coordinator");
+  makeJob("expired-job","synthetic-expired","published",past,"Synthetic Expired Role");
+  makeJob("approved-job","synthetic-approved","approved",live,"Synthetic Approved Role");
+  put("intake_submissions","job-receipt",{teamId,kind:"professional",createdProfessionalId:candidate,linkedJobId:id,status:"pending_review"});
+  put("job_applications",hash("application:job-receipt"),{teamId,jobId:id,professionalId:candidate,intakeSubmissionId:"job-receipt",ownerId,revision:1,status:"reviewed",appliedAt:earlier});
+}
 function filtered(values,url){
   let limit=25,offset=0;
   for(const [key,value] of url.searchParams.entries()){
     if(!key.startsWith("queries"))continue;
     const q=JSON.parse(value);
     if(q.method==="equal")values=values.filter(row=>q.values.includes(row[q.attribute]));
+    if(q.method==="greaterThan")values=values.filter(row=>String(row[q.attribute])>String(q.values[0]));
+    if(q.method==="greaterThanEqual")values=values.filter(row=>Number(row[q.attribute])>=Number(q.values[0]));
+    if(q.method==="lessThanEqual")values=values.filter(row=>Number(row[q.attribute])<=Number(q.values[0]));
     if(q.method==="limit")limit=q.values[0];
     if(q.method==="offset")offset=q.values[0];
   }
@@ -39,7 +60,7 @@ const server=createServer({key:readFileSync(key),cert:readFileSync(cert)},async(
   const url=new URL(r.url,"https://127.0.0.1"),path=url.pathname;
   try{
     const session=r.headers["x-appwrite-session"],runtime=r.headers["x-appwrite-key"]==="synthetic-runtime-key";
-    const uid=session==="synthetic-manager-session"?"manager":session==="synthetic-recruiter-session"?"recruiter":null;
+    const uid=session==="synthetic-manager-session"?"manager":session==="synthetic-recruiter-session"?"recruiter":jobEnabled&&session==="synthetic-publisher-session"?"publisher":null;
     if(path==="/v1/account"&&uid)return json({$id:uid,status:true,emailVerification:true,name:uid});
     if(path==="/v1/teams/test-team/memberships"&&uid){const result=filtered(members,url);return json({total:result.total,memberships:result.items});}
     const m=path.match(/^\/v1\/tablesdb\/test-db\/tables\/([a-z_]+)\/rows(?:\/([a-zA-Z0-9._-]+))?$/);
@@ -52,7 +73,7 @@ const server=createServer({key:readFileSync(key),cert:readFileSync(cert)},async(
   }catch{return json({message:"Synthetic fixture parse failure",code:500},500);}
 });
 await new Promise(resolve=>server.listen(3333,"127.0.0.1",resolve));
-const child=spawn("pnpm",["start","--hostname","127.0.0.1","--port","3002"],{stdio:"inherit",env:{...process.env,NODE_EXTRA_CA_CERTS:cert,APPWRITE_ENDPOINT:"https://127.0.0.1:3333/v1",APPWRITE_PROJECT_ID:"synthetic-project",APPWRITE_DATABASE_ID:"test-db",APPWRITE_STAFF_TEAM_ID:teamId,APPWRITE_RUNTIME_API_KEY:"synthetic-runtime-key",APPWRITE_AUTH_API_KEY:"synthetic-auth-key",APPWRITE_AUTH_ENABLED:"true",APPWRITE_REQUIRE_MFA:"false",APPWRITE_RECOVERY_ENABLED:"false",APPWRITE_LOGIN_RATE_SECRET:"synthetic-login-secret-never-production",APP_BASE_URL:"http://127.0.0.1:3002",AEC_RECRUITMENT_ENABLED:"true",AEC_RECRUITMENT_STAGING_VERIFIED:"true",AEC_RECRUITMENT_HMAC_SECRET:"synthetic-recruitment-secret-never-production",AEC_INTRODUCTION_VERIFIED:"false",AEC_INTAKE_ENABLED:"false",VERCEL:"0"}});
+const child=spawn("pnpm",["start","--hostname","127.0.0.1","--port","3002"],{stdio:"inherit",env:{...process.env,NODE_EXTRA_CA_CERTS:cert,APPWRITE_ENDPOINT:"https://127.0.0.1:3333/v1",APPWRITE_PROJECT_ID:"synthetic-project",APPWRITE_DATABASE_ID:"test-db",APPWRITE_STAFF_TEAM_ID:teamId,APPWRITE_RUNTIME_API_KEY:"synthetic-runtime-key",APPWRITE_AUTH_API_KEY:"synthetic-auth-key",APPWRITE_AUTH_ENABLED:"true",APPWRITE_REQUIRE_MFA:"false",APPWRITE_RECOVERY_ENABLED:"false",APPWRITE_LOGIN_RATE_SECRET:"synthetic-login-secret-never-production",APP_BASE_URL:"http://127.0.0.1:3002",AEC_RECRUITMENT_ENABLED:"true",AEC_RECRUITMENT_STAGING_VERIFIED:"true",AEC_RECRUITMENT_HMAC_SECRET:"synthetic-recruitment-secret-never-production",AEC_INTRODUCTION_VERIFIED:"false",AEC_INTAKE_ENABLED:jobEnabled?"true":"false",VERCEL:"0",...(jobEnabled?{AEC_JOBS_ENABLED:"true",AEC_JOBS_STAGING_VERIFIED:"true",AEC_JOB_HMAC_SECRET:jobSecret,AEC_PUBLIC_JOBS_ENABLED:"true",AEC_JOB_APPLICATIONS_ENABLED:"true",AEC_INTAKE_STAGING_VERIFIED:"true",AEC_CONSENT_APPROVED:"true",AEC_OUTBOX_VERIFIED:"true",AEC_CONSENT_POLICY_VERSION:"test-v1",AEC_CONSENT_POLICY_URL:"https://example.invalid/privacy",AEC_INTAKE_HMAC_SECRET:"synthetic-intake-secret-never-production",TURNSTILE_SITE_KEY:"synthetic-site",TURNSTILE_SECRET_KEY:"synthetic-key"}:{})}});
 function cleanup(){server.close();rmSync(dir,{recursive:true,force:true});}
 child.on("exit",code=>{cleanup();process.exit(code??0);});
 for(const sig of ["SIGINT","SIGTERM"])process.on(sig,()=>{child.kill(sig);});

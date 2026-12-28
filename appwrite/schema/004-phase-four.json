@@ -1,0 +1,235 @@
+{
+  "version": 4,
+  "tables": [
+    {
+      "id": "jobs",
+      "columns": [
+        {
+          "key": "revision",
+          "type": "integer",
+          "required": false,
+          "min": 1,
+          "max": 2147483647
+        },
+        {
+          "key": "applicationRevision",
+          "type": "integer",
+          "required": false,
+          "min": 0,
+          "max": 2147483647
+        },
+        {
+          "key": "normalizedCity",
+          "type": "varchar",
+          "required": false,
+          "size": 120
+        },
+        {
+          "key": "createdBy",
+          "type": "varchar",
+          "required": false,
+          "size": 36
+        },
+        {
+          "key": "approvedBy",
+          "type": "varchar",
+          "required": false,
+          "size": 36
+        },
+        {
+          "key": "approvedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "approvalDigest",
+          "type": "varchar",
+          "required": false,
+          "size": 64
+        },
+        {
+          "key": "publishedBy",
+          "type": "varchar",
+          "required": false,
+          "size": 36
+        },
+        {
+          "key": "closedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "closureReason",
+          "type": "varchar",
+          "required": false,
+          "size": 240
+        }
+      ],
+      "indexes": [
+        {
+          "key": "team_owner",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "ownerId"
+          ]
+        },
+        {
+          "key": "team_requirement",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "requirementId"
+          ]
+        },
+        {
+          "key": "team_public",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "status",
+            "expiresAt"
+          ]
+        },
+        {
+          "key": "team_city",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "status",
+            "normalizedCity"
+          ]
+        },
+        {
+          "key": "team_discipline",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "status",
+            "disciplineId"
+          ]
+        },
+        {
+          "key": "team_mode",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "status",
+            "mode"
+          ]
+        },
+        {
+          "key": "team_type",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "status",
+            "employmentType"
+          ]
+        },
+        {
+          "key": "team_published_at",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "status",
+            "publishedAt"
+          ]
+        },
+        {
+          "key": "team_exp_min",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "status",
+            "expMinMonths"
+          ]
+        },
+        {
+          "key": "team_exp_max",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "status",
+            "expMaxMonths"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "job_applications",
+      "columns": [
+        {
+          "key": "ownerId",
+          "type": "varchar",
+          "required": false,
+          "size": 36
+        },
+        {
+          "key": "revision",
+          "type": "integer",
+          "required": false,
+          "min": 1,
+          "max": 2147483647
+        },
+        {
+          "key": "reviewReason",
+          "type": "varchar",
+          "required": false,
+          "size": 240
+        },
+        {
+          "key": "reviewedAt",
+          "type": "datetime",
+          "required": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "team_job",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "jobId"
+          ]
+        },
+        {
+          "key": "team_job_owner",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "jobId",
+            "ownerId"
+          ]
+        },
+        {
+          "key": "team_owner",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "ownerId"
+          ]
+        },
+        {
+          "key": "team_job_applied",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "jobId",
+            "appliedAt"
+          ]
+        },
+        {
+          "key": "team_job_owner_applied",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "jobId",
+            "ownerId",
+            "appliedAt"
+          ]
+        }
+      ]
+    }
+  ]
+}

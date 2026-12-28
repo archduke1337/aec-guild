@@ -1,4 +1,4 @@
-# Implementation status — Phase 3 (v0.4.0)
+# Implementation status — Phase 4 (v0.5.0)
 
 ## Implemented in source
 - Phase 0 public site, offline-only PWA; Phase 1 staff SSR auth, MFA/recovery,
@@ -23,7 +23,16 @@
   routes, source tree, security invariants and operations in
   PHASE_THREE_RECRUITMENT.md. Phase 2 remains documented separately.
 
-## Local verification (28 December 2026)
+- Phase 4 adds private job drafting, distinct manager approval / publisher
+  publication, exact approved copy digest, public filtered dynamic job board,
+  server-enforced expiry and active mandate eligibility. Consented applications
+  atomically link to Phase 2 records, and reviewed active candidates convert
+  into the existing Phase 3 ATS; staff scope and no employer disclosure.
+- Additive v4 manifest (22 private tables), optional expiry reconciliation
+  operator (read-only plan or explicit project-confirmed apply).
+  See [Phase 4 architecture and release checklist](PHASE_FOUR_JOBS.md).
+
+## Phase 3 baseline local verification (28 December 2026)
 - Offline schema plan passed: merged v3, 22 private tables.
 - ESLint, TypeScript and Next production build passed.
 - Vitest: **85 tests passed** (14 files), including real service logic with
@@ -52,8 +61,23 @@ cleanup and backup/restore remain blockers. Introduction expiry/no renewal
 and no global/reopen workflow intentionally conservative. Lead conversion
 creates a distinct organization, not an automatic merge; mandate owner fixed
 after conversion. Followups must be resolved before reassigning lead/candidate.
-Hired does not mean confirmed joining/payment. Public job publishing and job
-applications, document upload/scanning, verification, reusable CRM
+Hired does not mean confirmed joining/payment. Document upload/scanning, verification, reusable CRM
 organizations/merge, full search/reporting, external email/calendar/push,
 commercial/billing, and guest portals remain later increments. No production
 readiness claim. See PHASE_TWO_INTAKE.md and PHASE_THREE_RECRUITMENT.md.
+
+## Phase 4 local verification (28 December 2026)
+- Merged schema v4 offline plan: 22 private tables; jobs 26 columns / 13
+  indexes, job_applications 12 columns / 7 indexes. No live migration.
+- ESLint and TypeScript checks passed; Next.js production build passed.
+- Vitest **99 passed** (16 files), including exact approval/reviewer binding,
+  distinct publishing permission, expiry, parent/consent scope, atomic
+  application and close race rollback, replay, strict command/API validation
+  and ATS linkage.
+- Playwright **26 checks passed**: 14 baseline/gates/PWA, 4 intake, 4
+  recruitment and 4 Phase 4 desktop/mobile checks. Job browser fixture uses
+  loopback-only synthetic SDK reads and intercepted mutations; actual provider
+  behavior and real email or production publishing were not verified.
+- Optional expiry worker syntax checked; no live execution or scheduling.
+- Real staging migration, transaction/index verification, independent staff
+  permissions, privacy/consent review and deployment remain release blockers.

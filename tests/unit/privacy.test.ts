@@ -57,7 +57,9 @@ describe("verified consent withdrawal transaction",()=>{
     expect(m.create).toHaveBeenCalledTimes(2);
     expect(m.create.mock.calls[0][0]).toMatchObject({tableId:"consent_records",transactionId:"txn",permissions:[],data:{status:"withdrawn",eventOf:"grant",recordedBy:"manager",verificationRef:"request",reasonCode:"verified_offline_contact"}});
     expect(m.create.mock.calls[1][0]).toMatchObject({tableId:"audit_logs",transactionId:"txn",data:{action:"consent.withdraw",resourceId:"grant"}});
-    expect(m.update).toHaveBeenCalledExactlyOnceWith({databaseId:"db",tableId:"contact_inquiries",rowId:"request",data:{status:"closed"},permissions:[],transactionId:"txn"});
+    expect(m.update).toHaveBeenCalledTimes(2);
+    expect(m.update).toHaveBeenCalledWith({databaseId:"db",tableId:"professionals",rowId:"candidate",data:{revision:2},permissions:[],transactionId:"txn"});
+    expect(m.update).toHaveBeenCalledWith({databaseId:"db",tableId:"contact_inquiries",rowId:"request",data:{status:"closed"},permissions:[],transactionId:"txn"});
   });
   it("does not report withdrawal on unconfirmed commit",async()=>{
     commitFails=true;

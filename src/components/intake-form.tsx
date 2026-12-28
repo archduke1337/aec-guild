@@ -21,7 +21,7 @@ function SelectField({name,label,options}:{name:string;label:string;options:Read
 function NumberField({name,label,min,max,required=true}:{name:string;label:string;min:number;max:number;required?:boolean}){
   return <Field id={name} label={label}><input className={inputClass} id={name} name={name} type="number" inputMode="numeric" min={min} max={max} step={1} required={required}/></Field>;
 }
-type Props={kind:IntakeKind;policyVersion:string;policyUrl:string;siteKey:string};
+type Props={kind:IntakeKind;policyVersion:string;policyUrl:string;siteKey:string;jobSlug?:string};
 const titles:Record<IntakeKind,string>={employer:"Hire talent",professional:"Join the talent network",contact:"Contact AEC Guild"};
 const purposes:Record<IntakeKind,string>={
   employer:"I agree to AEC Guild processing the information I provide to assess and respond to my hiring requirement.",
@@ -39,7 +39,8 @@ function collect(form:FormData,kind:IntakeKind,policyVersion:string){
   const category=str("category");
   return {...base,name:str("name"),phone:optional("phone"),category,message:str("message"),...(category==="privacy_withdrawal"?{relatedRef:optional("relatedRef"),privacyPurpose:optional("privacyPurpose")}:{})};
 }
-export function IntakeForm({kind,policyVersion,policyUrl,siteKey}:Props){
+export function IntakeForm({kind,policyVersion,policyUrl,siteKey,jobSlug}:Props){
+  const endpoint=jobSlug?"/api/v1/jobs/"+encodeURIComponent(jobSlug)+"/apply":"/api/v1/intake/"+kind;
   const [token,setToken]=useState<string|null>(null);
   const [reset,setReset]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState(""),[receipt,setReceipt]=useState<string|null>(null);
   const [category,setCategory]=useState("");
@@ -56,7 +57,7 @@ export function IntakeForm({kind,policyVersion,policyUrl,siteKey}:Props){
     if(!parsed.success){setError("Check the required fields, email, phone, experience and consent before submitting.");return;}
     submitting.current=true;setBusy(true);
     try{
-      const response=await fetch("/api/v1/intake/"+kind,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({payload:parsed.data,challengeToken:token}),cache:"no-store",credentials:"same-origin",signal:AbortSignal.timeout(20000)});
+      const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({payload:parsed.data,challengeToken:token}),cache:"no-store",credentials:"same-origin",signal:AbortSignal.timeout(20000)});
       const result=await response.json();
       if(response.ok&&result?.ok===true&&typeof result.referenceId==="string"&&/^AG-[a-f0-9-]{36}$/i.test(result.referenceId)){
         attempt.current=null;setReceipt(result.referenceId);
@@ -69,6 +70,7 @@ export function IntakeForm({kind,policyVersion,policyUrl,siteKey}:Props){
           CONFLICT:"Your submission key has already been used for different details. Reload or revise your form before submitting again.",
           TEMPORARY_FAILURE:"We could not confirm your submission. Keep your details unchanged and retry.",
           INTAKE_UNAVAILABLE:"Submissions are temporarily unavailable.",
+          JOB_UNAVAILABLE:"This opening is no longer accepting applications. Return to the job board.",
         };
         setError(typeof result?.code==="string"&&Object.hasOwn(allowedMessages,result.code)?allowedMessages[result.code]:"We could not confirm your submission. Try again without changing your details.");
       }
@@ -83,7 +85,7 @@ export function IntakeForm({kind,policyVersion,policyUrl,siteKey}:Props){
     <p className="mt-4 text-sm text-[#566560]">We do not confirm that an email has been sent. For corrections or privacy requests, use the contact form.</p>
     <Link href="/contact" className="mt-6 inline-block text-sm underline">Contact AEC Guild</Link>
   </section>;
-  return <form method="post" action={"/api/v1/intake/"+kind} onSubmit={submit} className="rounded-md border border-[#d8dfd8] bg-white p-5 sm:p-8" aria-label={titles[kind]+" form"}>
+  return <form method="post" action={endpoint} onSubmit={submit} className="rounded-md border border-[#d8dfd8] bg-white p-5 sm:p-8" aria-label={jobSlug?"Job application form":titles[kind]+" form"}>
     <fieldset disabled={busy} className="space-y-6">
       <legend className="sr-only">{titles[kind]} details</legend>
       {kind==="employer"?<>
@@ -129,14 +131,14 @@ export function IntakeForm({kind,policyVersion,policyUrl,siteKey}:Props){
       <div className="space-y-4 border-t border-[#d8dfd8] pt-6">
         <h2 className="text-xl font-semibold">Your consent</h2>
         <p className="text-sm leading-relaxed text-[#566560]">Read the <a href={policyUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline">privacy notice</a> (version {policyVersion}) before continuing.</p>
-        <label className="flex items-start gap-3 text-sm leading-relaxed"><input name="consent" type="checkbox" required className="mt-1 size-5 shrink-0 accent-[#326052]"/><span>{purposes[kind]} (Required)</span></label>
+        <label className="flex items-start gap-3 text-sm leading-relaxed"><input name="consent" type="checkbox" required className="mt-1 size-5 shrink-0 accent-[#326052]"/><span>{jobSlug?"I agree to AEC Guild processing my details to review this application and contact me about recruitment. This does not authorize sharing my profile with an employer.":purposes[kind]} (Required)</span></label>
         {kind!=="contact"&&<label className="flex items-start gap-3 text-sm leading-relaxed"><input name="marketingConsent" type="checkbox" className="mt-1 size-5 shrink-0 accent-[#326052]"/><span>I would also like to receive marketing updates. (Optional)</span></label>}
       </div>
     </fieldset>
     <div className="mt-6 space-y-4">
-      <TurnstileWidget siteKey={siteKey} action={challengeActions[kind]} onToken={onToken} reset={reset}/>
+      <TurnstileWidget siteKey={siteKey} action={jobSlug?"job_application":challengeActions[kind]} onToken={onToken} reset={reset}/>
       {error&&<p role="alert" className="rounded-md border border-[#e1c9bf] bg-[#faf4f1] p-3 text-sm text-[#6c3828]">{error}</p>}
-      <Button type="submit" isDisabled={busy||!token} className="w-full sm:w-auto">{busy?"Submitting…":kind==="employer"?"Submit requirement":kind==="professional"?"Submit registration":"Send inquiry"}</Button>
+      <Button type="submit" isDisabled={busy||!token} className="w-full sm:w-auto">{busy?"Submitting…":kind==="employer"?"Submit requirement":kind==="professional"?(jobSlug?"Submit application":"Submit registration"):"Send inquiry"}</Button>
     </div>
   </form>;
 }

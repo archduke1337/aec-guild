@@ -22,3 +22,4 @@ jobs:
       - run: pnpm test:e2e
       - run: pnpm test:e2e:intake
       - run: pnpm test:e2e:recruitment
+      - run: pnpm test:e2e:jobs
