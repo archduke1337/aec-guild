@@ -152,6 +152,7 @@ export async function applyCommand(data:Data,command:Command,config:Config,eligi
     }
     case "revoke_introduction":{
       const s=await data.submission(id);version(s.row,revision);
+      check(!["hired","rejected","withdrawn"].includes(s.row.stage),"invalid");
       const share=await data.share(s);
       check(share.status!=="revoked"&&share.revision<2147483647,"invalid");
       await data.create("consent_records",stableRowId("withdrawal:"+share.consentRecordId),{teamId:actor.teamId,subjectType:"professional",subjectId:s.candidate.$id,purpose:"employer_introduction",scopeRef:s.requirement.$id,policyVersion:share.policyVersion,status:"withdrawn",withdrawnAt:date,eventOf:share.consentRecordId,source:"staff_verified_request",recordedBy:actor.userId,verificationRef:id,reasonCode:"verified_specific_withdrawal"});
