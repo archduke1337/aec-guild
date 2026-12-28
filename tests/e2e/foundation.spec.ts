@@ -15,7 +15,7 @@ test("manifest and offline fallback are reachable, preview stays noindex", async
   expect((await manifest.json()).display).toBe("standalone");
   expect((await request.get("/offline.html")).ok()).toBeTruthy();
   const health = await request.get("/api/health");
-  expect(await health.json()).toEqual({ status: "ok", slice: "phase-three", integrationReady: false });
+  expect(await health.json()).toEqual({ status: "ok", slice: "phase-four", integrationReady: false });
   const auth = await request.get("/workspace/login");
   expect(auth.headers()["x-robots-tag"]).toContain("noindex");
   expect(auth.headers()["cache-control"]).toContain("no-store");
@@ -75,4 +75,11 @@ test("recruitment workspace and mutation endpoints default closed",async({page,r
   const res=await request.post("/api/v1/staff/recruitment",{data:{action:"convert_lead",id:"synthetic"}});
   expect(res.status()).toBe(503);
   expect(res.headers()["cache-control"]).toContain("no-store");
+});
+
+test("Phase 4 default closed, unknown jobs and private endpoints do not collect information",async({page,request})=>{
+  const detail=await page.goto("/jobs/unknown-job");expect(detail?.status()).toBe(404);
+  const apply=await request.post("/api/v1/jobs/unknown-job/apply",{data:{payload:{}}});expect(apply.status()).toBe(503);expect(apply.headers()["cache-control"]).toContain("no-store");
+  const staff=await request.post("/api/v1/staff/jobs",{data:{}});expect(staff.status()).toBe(503);
+  await page.goto("/workspace/jobs");await expect(page).toHaveURL(/workspace\/login/);
 });

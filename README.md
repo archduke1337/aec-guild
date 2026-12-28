@@ -1,6 +1,6 @@
 # AEC Guild
 
-Specialist AEC recruitment platform, built by Zocav. Phase 3 engineering increment, not production.
+Specialist AEC recruitment platform, built by Zocav. Phase 4 engineering increment, not production.
 
 ## Stack
 
@@ -66,3 +66,10 @@ Scoped staff assignment and lead conversion, private organizations and approved
 mandates, per-mandate candidate pipeline, separate scoped consent, manually
 recorded introductions/interviews/offers/hires and follow-ups. Release flags
 default closed; see docs/STATUS.md for local versus actual backend verification.
+
+## Phase 4 job board and applications
+
+[Job publishing, application-to-ATS integration, architecture and runbook](docs/PHASE_FOUR_JOBS.md).
+Review and publication are separate; guest applications require consent and
+independent release gates. Deadline enforced at read and commit preparation.
+Optional operator expiry reconciliation; no production migration or deployment.

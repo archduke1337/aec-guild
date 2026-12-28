@@ -21,7 +21,7 @@ const requestSchema=z.object({
 const requestFields=["$id","teamId","name","email","phone","category","message","status","relatedRef","privacyPurpose","$createdAt"];
 type PrivacyRequest=z.infer<typeof requestSchema>;
 const linkSchema=z.object({$id:appwriteId,teamId:appwriteId,ref:z.string().regex(receiptPattern),kind:z.enum(["employer","professional","contact"]),createdProfessionalId:appwriteId.nullish(),employerLeadId:appwriteId.nullish()});
-const subjectSchema=z.object({$id:appwriteId,teamId:appwriteId,email:z.email()});
+const subjectSchema=z.object({$id:appwriteId,teamId:appwriteId,email:z.email(),revision:z.number().int().min(1).max(2147483647).nullish()});
 export const withdrawInput=z.strictObject({requestId:appwriteId,method:z.enum(verificationMethods),attested:z.literal(true)});
 
 async function manager():Promise<StaffIdentity|null>{
@@ -55,14 +55,14 @@ async function resolveWithdrawal(db:DataAccess,request:PrivacyRequest,transactio
   const allowedPurpose=candidate?"recruitment_processing":"hiring_request_processing";
   if(!subjectId||(request.privacyPurpose!==allowedPurpose&&request.privacyPurpose!=="marketing"))return null;
   let row;
-  try{row=await db.tables.getRow({databaseId:db.databaseId,tableId:candidate?"professionals":"employer_leads",rowId:subjectId,queries:[Query.select(["$id","teamId","email"])],...params});}
+  try{row=await db.tables.getRow({databaseId:db.databaseId,tableId:candidate?"professionals":"employer_leads",rowId:subjectId,queries:[Query.select(["$id","teamId","email","revision"])],...params});}
   catch(error){if(providerCode(error)===404)return null;throw error;}
   const subject=subjectSchema.safeParse(row);
   if(!subject.success||subject.data.teamId!==teamId||subject.data.$id!==subjectId||normalizeEmail(subject.data.email)!==normalizeEmail(request.email))return null;
   // Email equality is only a lookup constraint, never identity verification.
   const scope:ConsentScope={teamId,subjectType:candidate?"professional":"employer_lead",subjectId,purpose:request.privacyPurpose};
   const grant=await readGrant(db,scope,transactionId);
-  return grant?{grant,scope}:null;
+  return grant?{grant,scope,revision:subject.data.revision??1}:null;
 }
 export async function listInquiries(page:number){
   const actor=await manager();if(!actor)return null;
@@ -103,6 +103,12 @@ export async function withdrawConsent(requestId:string,method:VerificationMethod
       ...target.scope,policyVersion:target.grant.policyVersion,status:"withdrawn",withdrawnAt:date,eventOf:grantId,
       source:"staff_verified_request",recordedBy:actor.userId,verificationRef:requestId,reasonCode:method,
     }});
+    // Processing revocation and new job applications/ATS conversion write the
+    // same subject row to establish a provider transaction conflict fence.
+    // Marketing-only withdrawal does not change recruitment revisions.
+    if(target.scope.purpose==="hiring_request_processing"||target.scope.purpose==="recruitment_processing"){
+      await tables.updateRow({databaseId,tableId:target.scope.subjectType==="professional"?"professionals":"employer_leads",rowId:target.scope.subjectId,data:{revision:Math.min(2147483647,target.revision+1)},permissions:[],transactionId:tx});
+    }
     await tables.updateRow({databaseId,tableId:"contact_inquiries",rowId:requestId,data:{status:"closed"},permissions:[],transactionId:tx});
     await tables.createRow({databaseId,tableId:"audit_logs",rowId:stableRowId("withdraw-audit:"+grantId),permissions:[],transactionId:tx,data:{
       actorType:"staff",actorId:actor.userId,action:"consent.withdraw",resourceType:"consent",resourceId:grantId,outcome:"allowed",correlationId:randomUUID(),occurredAt:date,

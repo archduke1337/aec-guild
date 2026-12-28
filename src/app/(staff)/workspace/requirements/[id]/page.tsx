@@ -3,10 +3,13 @@ import { notFound } from "next/navigation";
 import { getRequirement,linkableCandidates } from "@/server/recruitment/views";
 import { RecruitmentAction } from "@/components/recruitment-action";
 import { FollowupControl,labelState,options,reason,reference } from "@/components/recruitment-controls";
+import {mandateJobControls} from "@/server/jobs/views";
+import {JobAction,jobFields} from "@/components/job-controls";
 export const metadata={title:"Hiring mandate"};
 export default async function Page({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{page?:string;talentPage?:string}>}){
   const {id}=await params,query=await searchParams,mandate=await getRequirement(id,Number(query.page??1));
   if(!mandate)notFound();
+  const job=await mandateJobControls(id);
   const candidates=mandate.status==="active"?await linkableCandidates(id,Number(query.talentPage??1)):null;
   const fields=[["Organization",mandate.company],["Location",mandate.city],["Mandate status",labelState(mandate.status)],["Organization review",mandate.legitimacy],["Filled openings",mandate.filled+" / "+mandate.openings],["Approved agreement reference",mandate.agreementRef??"Not recorded"]];
   return <section><Link prefetch={false} className="text-sm underline" href="/workspace/requirements">Back to mandates</Link><h1 className="mt-5 break-words text-3xl font-semibold">{mandate.title}</h1><div className="mt-3 flex flex-wrap gap-4 text-sm"><Link prefetch={false} className="underline" href={"/workspace/organizations/"+mandate.orgId}>Organization</Link><Link prefetch={false} className="underline" href={"/workspace/leads/"+mandate.leadId}>Original lead</Link></div>
@@ -15,6 +18,7 @@ export default async function Page({params,searchParams}:{params:Promise<{id:str
       {mandate.legitimacy==="pending"&&<RecruitmentAction key={"org"+mandate.orgRevision} action="approve_organization" id={id} revision={mandate.orgRevision} label="Approve organization" fields={[reference,{name:"attested",label:"I independently verified the employer's legitimacy using approved evidence.",kind:"checkbox"}]} help="A self-reported company is not automatically legitimate. Record only the reference to the approved verification record."/>}
       {mandate.targets.length>0&&<RecruitmentAction key={"mandate"+mandate.revision} action="requirement_stage" id={id} revision={mandate.revision} label="Update mandate status" fields={[{name:"target",label:"New status",kind:"select",options:options(mandate.targets)},reason,...(mandate.status==="draft"?[reference]:[])]} help={mandate.status==="draft"?"Approval requires a verified organization and accepted commercial terms reference.":"Activation requires recorded approved terms and remaining capacity."}/>}
     </div>}
+    {job&&<div className="mt-6"><h2 className="mb-3 text-xl font-semibold">Public job listing</h2>{job.jobId?<Link className="underline" prefetch={false} href={"/workspace/jobs/"+job.jobId}>Manage job listing</Link>:job.canCreate&&<JobAction key={"job"+job.revision} id={id} revision={job.revision} action="create_job" label="Create unpublished draft" fields={jobFields({title:mandate.title,city:mandate.city})} help="Create a public listing from this active mandate. Review all public text before requesting approval."/>}</div>}
     <h2 className="mt-8 text-xl font-semibold">Candidate submissions</h2><p className="mt-2 text-sm text-[#566560]">Each candidate has a separate stage for this mandate. No public candidate listing.</p>
     {mandate.rows.length?<ul className="mt-4 divide-y divide-[#d8dfd8] rounded-md border border-[#d8dfd8] bg-white">{mandate.rows.map(row=><li key={row.id}><Link prefetch={false} className="block p-4 hover:bg-[#eef1eb]" href={"/workspace/recruitment/"+row.id}><div className="flex flex-wrap justify-between gap-2"><strong className="break-words">{row.name}</strong><span className="capitalize text-sm">{labelState(row.stage)}</span></div></Link></li>)}</ul>:<p className="mt-4 rounded-md border border-[#d8dfd8] bg-white p-4 text-sm">No visible candidates on this page.</p>}
     <nav aria-label="Submission pagination" className="mt-3 flex gap-4 text-sm">{mandate.page>1&&<Link prefetch={false} className="underline" href={"?page="+(mandate.page-1)}>Previous</Link>}{mandate.hasNext&&<Link prefetch={false} className="underline" href={"?page="+(mandate.page+1)}>Next</Link>}</nav>

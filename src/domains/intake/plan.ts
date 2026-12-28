@@ -9,11 +9,12 @@ export const normalizeEmail=(s:string)=>s.trim().toLowerCase();
 export const normalizePhone=(s:string)=>s.replace(/\D/g,"");
 export type StagedRow={tableId:string;rowId:string;data:Record<string,string|number|boolean>};
 
-export function submissionIdentity(intake:ValidIntake,teamId:string,secret:string){
+export type ApplicationContext={jobId:string;ownerId:string};
+export function submissionIdentity(intake:ValidIntake,teamId:string,secret:string,jobSlug?:string){
   // UUID supplied by caller, scoped to team and independent of HMAC rotation.
   const submissionKey=hash("aec-intake-v1:"+teamId+":"+intake.payload.idempotencyKey);
   const fields=Object.entries(intake.payload).filter(([key,value])=>key!=="idempotencyKey"&&value!==undefined).sort(([a],[b])=>a.localeCompare(b));
-  const payloadFingerprint=createHmac("sha256",secret).update(JSON.stringify([intake.kind,fields])).digest("hex");
+  const payloadFingerprint=createHmac("sha256",secret).update(JSON.stringify(jobSlug===undefined?[intake.kind,fields]:[intake.kind,fields,"job_application",jobSlug])).digest("hex");
   const receiptId=stableRowId("receipt:"+submissionKey);
   return {submissionKey,payloadFingerprint,receiptId,subjectId:stableRowId("subject:"+submissionKey)};
 }
@@ -33,7 +34,8 @@ export function receiptResult(row:unknown,intake:ValidIntake,teamId:string,ident
 }
 
 /** Data mapper is allowlisted, never spread arbitrary caller keys into Appwrite. */
-export function makeIntakePlan(intake:ValidIntake,teamId:string,identity:ReturnType<typeof submissionIdentity>,duplicateHint:boolean, now=new Date(),reference="AG-"+randomUUID(),guestEmailEnabled=false){
+export function makeIntakePlan(intake:ValidIntake,teamId:string,identity:ReturnType<typeof submissionIdentity>,duplicateHint:boolean, now=new Date(),reference="AG-"+randomUUID(),guestEmailEnabled=false,application?:ApplicationContext){
+  if(application&&intake.kind!=="professional")throw Error("Invalid application context");
   const date=now.toISOString(),p=intake.payload;
   const {receiptId,subjectId,submissionKey,payloadFingerprint}=identity;
   const records:StagedRow[]=[];
@@ -57,7 +59,7 @@ export function makeIntakePlan(intake:ValidIntake,teamId:string,identity:ReturnT
     add("professionals",subjectId,{
       teamId,fullName:p.fullName,email:normalizeEmail(p.email),normalizedEmail:normalizeEmail(p.email),
       phone:p.phone,normalizedPhone:normalizePhone(p.phone),city:p.city,disciplineId:p.discipline,
-      experienceMonths:p.experienceMonths,availability:p.availability,status:"new",profileSource:"guest_intake",
+      experienceMonths:p.experienceMonths,availability:p.availability,status:"new",profileSource:application?"job_application":"guest_intake",...(application?{ownerId:application.ownerId,revision:1}:{}),
       ...(p.portfolioUrl?{portfolioUrl:p.portfolioUrl}:{}),
     });
   }else{
@@ -70,7 +72,8 @@ export function makeIntakePlan(intake:ValidIntake,teamId:string,identity:ReturnT
     });
   }
   // Receipt stores only opaque links and metadata, no submitted PII.
-  add("intake_submissions",receiptId,{teamId,ref:reference,submissionKey,kind:intake.kind,payloadFingerprint,status:intake.kind==="professional"?"pending_review":"received",source:"web",policyVersion:p.policyVersion,...link,...(intake.kind==="professional"?{duplicateHint}: {})});
+  add("intake_submissions",receiptId,{teamId,ref:reference,submissionKey,kind:intake.kind,payloadFingerprint,status:intake.kind==="professional"?"pending_review":"received",source:"web",policyVersion:p.policyVersion,...link,...(application?{linkedJobId:application.jobId}:{}),...(intake.kind==="professional"?{duplicateHint}: {})});
+  if(application)add("job_applications",stableRowId("application:"+receiptId),{teamId,jobId:application.jobId,professionalId:subjectId,intakeSubmissionId:receiptId,ownerId:application.ownerId,revision:1,status:"received",appliedAt:date});
   const grant=(purpose:string)=>add("consent_records",stableRowId(receiptId+":"+purpose),{
     teamId,subjectType,subjectId,purpose,policyVersion:p.policyVersion,grantedAt:date,source:"web",status:"granted",
   });

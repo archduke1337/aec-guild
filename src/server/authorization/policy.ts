@@ -17,7 +17,7 @@ export type Scope = {
   evidenceApproved?: boolean;
   jobApproved?: boolean;
 };
-export type Action = "workspace.enter" | "staff.manage" | "lead.read" | "lead.update" | "professional.read" | "recruitment.manage" | "recruitment.read" | "consent.manage" | "inquiry.read" | "evidence.read" | "verification.complete" | "candidate.share" | "job.publish";
+export type Action = "workspace.enter" | "staff.manage" | "lead.read" | "lead.update" | "professional.read" | "recruitment.manage" | "recruitment.read" | "consent.manage" | "inquiry.read" | "evidence.read" | "verification.complete" | "candidate.share" | "job.publish" | "job.read" | "job.draft" | "job.approve" | "job.close" | "application.read" | "application.update";
 
 export function authorize(actor: Actor | null, action: Action, scope: Scope = {}): boolean {
   if (!actor?.active || !actor.userId) return false;
@@ -38,6 +38,12 @@ export function authorize(actor: Actor | null, action: Action, scope: Scope = {}
     case "evidence.read": return scope.evidenceClass === "verification" ? team && has("verifier") && assigned : scope.evidenceClass === "candidate" && recruitmentScope;
     case "verification.complete": return team && has("verifier") && assigned && scope.evidenceApproved === true && scope.consentValid === true;
     case "candidate.share": return recruitmentScope && scope.consentValid === true && scope.employerApproved === true && scope.mandateActive === true;
+    case "job.read": return team && (has("publisher") || recruitmentScope);
+    case "job.draft":
+    case "application.read":
+    case "application.update": return recruitmentScope;
+    case "job.approve": return team && has("manager");
+    case "job.close": return team && (has("manager")||has("publisher"));
     case "job.publish": return team && has("publisher") && scope.jobApproved === true;
     default: return false;
   }
