@@ -7,7 +7,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{page?:s
   const page=typeof raw==="string"&&/^\d{1,2}$/.test(raw)?Number(raw):1;
   const result=await listLeads(page);
   if(result.kind==="denied")notFound();
-  return <section><h1 className="text-3xl font-semibold tracking-tight">Employer leads</h1><p className="mt-3 text-[#566560]">Leads you are authorized to review. Intake is not yet open.</p>
+  return <section><h1 className="text-3xl font-semibold tracking-tight">Employer leads</h1><p className="mt-3 text-[#566560]">Review incoming employer requirements within your access scope and active processing consent.</p>
     {result.rows.length?<ul className="mt-6 divide-y divide-[#d8dfd8] rounded-md border border-[#d8dfd8] bg-white">{result.rows.map(lead=><li key={lead.id}><Link prefetch={false} className="block p-4 hover:bg-[#eef1eb]" href={"/workspace/leads/"+lead.id}><div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">{lead.companyName}</p><span className="text-xs capitalize text-[#566560]">{lead.status}</span></div><p className="mt-1 text-sm">{lead.roleTitle} · {lead.city}</p></Link></li>)}</ul>:<p className="mt-6 rounded-md border border-[#d8dfd8] bg-white p-5 text-sm">No leads on this page within your access scope.</p>}
     <nav className="mt-5 flex gap-4 text-sm" aria-label="Lead pagination">{result.page>1&&<Link prefetch={false} className="underline" href={"/workspace/leads?page="+(result.page-1)}>Previous</Link>}{result.hasNext&&<Link prefetch={false} className="underline" href={"/workspace/leads?page="+(result.page+1)}>Next</Link>}</nav>
   </section>;

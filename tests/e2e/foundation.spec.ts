@@ -15,7 +15,7 @@ test("manifest and offline fallback are reachable, preview stays noindex", async
   expect((await manifest.json()).display).toBe("standalone");
   expect((await request.get("/offline.html")).ok()).toBeTruthy();
   const health = await request.get("/api/health");
-  expect(await health.json()).toEqual({ status: "ok", slice: "phase-one", integrationReady: false });
+  expect(await health.json()).toEqual({ status: "ok", slice: "phase-two", integrationReady: false });
   const auth = await request.get("/workspace/login");
   expect(auth.headers()["x-robots-tag"]).toContain("noindex");
   expect(auth.headers()["cache-control"]).toContain("no-store");
@@ -51,4 +51,18 @@ test("protected workspace and all auth endpoints fail closed without environment
   }
   await page.goto("/workspace/leads/unknown");
   await expect(page.getByText("Synthetic Company",{exact:false})).toHaveCount(0);
+});
+
+test("all three public submissions stay closed by default and staff review is protected",async({page,request})=>{
+  for(const [path,kind] of [["/employers/hire","employer"],["/professionals/join","professional"],["/contact","contact"]]){
+    await page.goto(path);
+    await expect(page.locator("form")).toHaveCount(0);
+    const response=await request.post("/api/v1/intake/"+kind,{data:{payload:{}}});
+    expect(response.status()).toBe(503);
+    expect(response.headers()["cache-control"]).toContain("no-store");
+  }
+  for(const path of ["/workspace/privacy","/workspace/professionals"]){
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/workspace\/login/);
+  }
 });

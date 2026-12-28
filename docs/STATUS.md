@@ -1,49 +1,53 @@
-# Implementation status — Phase 1 (v0.2.0)
+# Implementation status — Phase 2 (v0.3.0)
 
 ## Implemented in source
-- Preserved Phase 0 Next.js App Router + HeroUI + Tailwind + TypeScript foundation,
-  static public site, gated intake and only-offline-shell PWA. No unapproved
-  traffic, personal data collection or fake listings.
-- Versioned additive Appwrite schema: 15 Release-A server-only tables, typed
-  columns and indexes; schema plan, drift checking and provisioning script.
-- Staff SSR email/password sign-in, HttpOnly Secure/SameSite Strict cookie,
-  configurable verified TOTP/recovery-code MFA, optional Appwrite recovery OTP,
-  current-session revocation, no open website signup. Durable per-account and
-  global fixed-window counters; same-origin bounded auth POSTs; safe audit.
-- Active identity is freshly resolved from Appwrite Account, confirmed fixed
-  staff Team membership and active matching server-only profile; allowed
-  Team role intersection. Profile operator sync/disable and rate bucket prune.
-- Protected workspace shell, read-only scoped employer lead list/detail,
-  owner-only same-team staff profile directory. Repositories authorize
-  independent of layout and verify retrieved row scope; no owner override.
-- Independent unit, mocked-provider auth handler, repository tests and opt-in
-  real Appwrite smoke; CI build and browser checks. Documentation now includes
-  setup, architecture and operational caveats.
+- Phase 0 public site, offline-only PWA and Phase 1 SSR staff authentication,
+  MFA/recovery gates, RBAC/ABAC, scoped read-only workspace and audit retained.
+  Restored the MFA-required exception handling in session revocation to fix a
+  post-Phase-1 regression (no false logout confirmation).
+- Phase 2 guest employer requirement, candidate registration and contact/privacy
+  inquiry forms, strict validation, explicit notice version, required
+  purpose-specific consent, optional independent marketing opt-in, Turnstile,
+  bounded same-origin API and durable shared rate counters.
+- Transactional ingestion: subject + receipt + grants + audit + outbox
+  intents, deterministic team-scoped identity and HMAC payload fingerprint,
+  confirmed commit or safe retry, candidate duplicate-review hint (no merge).
+- Additive migration 002 extends five of the existing 15 private tables.
+  No destructive changes or server installation.
+- Manager same-team candidate/lead and contact queues, assigned recruiter read
+  scope, fail-closed current-purpose consent checks, verified manager
+  withdrawal with append-only event and audit; owner has no implicit grant.
+- Separate explicit-project Appwrite Messaging worker with leases, bounded
+  retry, deterministic provider ID, recipient restrictions, reconciliation and
+  guest delivery blocked by default. No live provider action.
+- Existing self-hosted Appwrite architecture; Vercel remains application host.
+  Full setup/architecture and release checklist in PHASE_TWO_INTAKE.md.
 
-## Verification (28 December 2026)
-- `pnpm appwrite:plan`: validated manifest and listed 15 private tables.
-- ESLint, strict TypeScript and Next production build passed.
-- Vitest: 42 tests passed (pure policy/config/validation plus mocked Appwrite
-  provider boundary; not live Appwrite).
-- Playwright: 8 tests passed on desktop/mobile Chromium emulation using a
-  temporary local Chromium binary. Public pages, gated private access, auth
-  endpoint fail-closed behavior, no-store headers and PWA offline/cache
-  regression. Physical PWA install and Safari/iOS remain unverified.
+## Local verification (28 December 2026)
+- Offline schema plan: 15 private tables; merged schema v2 validated.
+- ESLint, strict TypeScript and production Next.js build passed.
+- Vitest: 73 tests passed, including mocked transaction failure/retry,
+  request and provider boundaries, purpose consent, verification and scope,
+  and notification policy. No real Appwrite calls in unit tests.
+- Playwright: 10 default-disabled foundation tests and 4 enabled synthetic
+  form tests passed on desktop/mobile Chromium emulation. Verified retry
+  identity, receipt, candidate form, withdrawal inquiry, gating and offline
+  shell. Enabled fixture intercepts challenge and intake APIs in browser.
+- Optional real provider smoke scripts added; require explicit isolated
+  Appwrite project. Not executed against a real instance.
 
-## Not implemented, enabled or verified
-No actual Appwrite project/credentials provisioned or supplied. Schema replay,
-provider column/index compatibility, real team membership and session factors,
-API-key permissions, live rate increment concurrency, MFA enrollment, actual
-auth/recovery mail and revocation behavior remain staging gates. Mandatory
-MFA supports TOTP/recovery-code only and must be tested before enforcement.
-All auth endpoints and recovery are explicitly gated by environment; no
-credentials have been added to Git. Appwrite Integration smoke is opt-in.
-Owner account/role changes are Console/operator controlled; directory is
-read-only. No live lead intake or triage mutation, file uploads/storage
-scanning, verified consent workflow, transaction/outbox delivery, jobs
-publishing, full ATS, verification pipeline, finance or external deployment.
-Later tables and columns are staged additions. Audit events are append-only
-by application convention rather than tamper-proof provider storage.
-Branding remains provisional; real deployments require client-approved
-branding, consent, privacy, retention, WAF/abuse protection, cleanup jobs,
-provider permissions, threat review and UAT.
+## Remaining gates
+No server installation, live Appwrite endpoint/version/credentials, live schema
+migration, real staff session/MFA, transaction/rate concurrency or actual
+Turnstile or Messaging delivery verified during this increment. All intake
+release flags are false by default. No production deployment or real data.
+Onboarding is guest intake, not candidate or employer accounts; review is
+read-only except verified withdrawal. Assignment/CRM workflow, ATS/jobs,
+candidate-employer sharing consent, merge, CV upload/scan, organization
+accounts, marketing delivery, automated retention/deletion and full data
+subject request process remain deferred. Client privacy/consent approval,
+retention/erasure policies, operator verification procedures, abuse/WAF,
+worker scheduling and reconciliation, actual Appwrite SDK compatibility,
+provider key scope, migration replay, security assessment and UAT are required
+before live release. Application audit is not tamper-proof. Physical
+PWA install, Safari/iOS and accessibility validation remain unverified.

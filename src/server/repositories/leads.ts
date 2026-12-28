@@ -6,6 +6,7 @@ import { currentStaff } from "@/server/auth/session";
 import { createRuntimeClient } from "@/server/appwrite/clients";
 import { canReadLead,leadListScope } from "@/server/authorization/lead-scope";
 import { providerCode } from "@/server/auth/resolve";
+import { activeConsentSubjects } from "@/server/governance/consent-store";
 import { audit } from "@/server/security/audit";
 
 const summarySchema=z.object({
@@ -30,7 +31,9 @@ export async function listLeads(page=1) {
   if (scope.ownerId) queries.push(Query.equal("ownerId",scope.ownerId));
   const result=await tables.listRows({databaseId,tableId:"employer_leads",queries,total:false,ttl:0});
   // Re-check every record: filters alone are not an authorization boundary.
-  const rows=result.rows.map(row=>summarySchema.parse(row)).filter(row=>canReadLead(actor,row)).map(resultDTO);
+  const scoped=result.rows.map(row=>summarySchema.parse(row)).filter(row=>canReadLead(actor,row));
+  const active=await activeConsentSubjects(actor.teamId,"employer_lead","hiring_request_processing",scoped.map(row=>row.$id));
+  const rows=scoped.filter(row=>active.has(row.$id)).map(resultDTO);
   await audit({actorId:actor.userId,action:"lead.read",resourceType:"employer_lead",outcome:"allowed"});
   return {kind:"allowed" as const,rows,page:safePage,hasNext:result.rows.length===25 && safePage<40};
 }
@@ -46,6 +49,7 @@ export async function getLead(id:string) {
   catch(error){if(providerCode(error)===404)return null;throw error;}
   const row=detailSchema.safeParse(raw);
   if (!row.success || row.data.$id!==parsed.data || !canReadLead(actor,row.data)) return null;
+  if(!(await activeConsentSubjects(actor.teamId,"employer_lead","hiring_request_processing",[row.data.$id])).has(row.data.$id))return null;
   await audit({actorId:actor.userId,action:"lead.read",resourceType:"employer_lead",resourceId:row.data.$id,outcome:"allowed"});
   return {...resultDTO(row.data),contactName:row.data.contactName,email:row.data.email,phone:row.data.phone,openings:row.data.openings,urgency:row.data.urgency};
 }

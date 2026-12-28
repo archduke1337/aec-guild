@@ -43,6 +43,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
             <Link href="/about">About</Link>
             <Link href="/how-it-works">How it works</Link>
             <Link href="/verification">Verification</Link>
+            <Link href="/contact">Contact</Link>
             <Link href="/workspace/login">Staff workspace</Link>
             <InstallControl />
           </nav>

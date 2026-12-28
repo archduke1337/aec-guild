@@ -1,0 +1,175 @@
+{
+  "version": 2,
+  "tables": [
+    {
+      "id": "intake_submissions",
+      "columns": [
+        {
+          "key": "employerLeadId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "contactInquiryId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "policyVersion",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        },
+        {
+          "key": "duplicateHint",
+          "type": "boolean",
+          "required": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "team_ref",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "ref"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "professionals",
+      "columns": [
+        {
+          "key": "normalizedPhone",
+          "type": "varchar",
+          "size": 15,
+          "required": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "team_email",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "normalizedEmail"
+          ]
+        },
+        {
+          "key": "team_phone",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "normalizedPhone"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "contact_inquiries",
+      "columns": [
+        {
+          "key": "relatedRef",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        },
+        {
+          "key": "privacyPurpose",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "team_category",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "category"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "consent_records",
+      "columns": [
+        {
+          "key": "eventOf",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "recordedBy",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "verificationRef",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "reasonCode",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "team_subject",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "subjectId",
+            "purpose"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "notification_outbox",
+      "columns": [
+        {
+          "key": "teamId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "leaseToken",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "team_status",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "status"
+          ]
+        },
+        {
+          "key": "team_status_due",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "status",
+            "nextAttemptAt"
+          ]
+        }
+      ]
+    }
+  ]
+}
