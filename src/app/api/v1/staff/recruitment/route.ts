@@ -17,7 +17,7 @@ export async function POST(request:Request){
   if(!parsed.success)return respond("INVALID",400);
   try{
     const result=await runCommand(parsed.data);
-    const status={saved:200,replayed:200,denied:404,conflict:409,invalid:400,blocked:409,unconfirmed:503}[result.kind];
+    const status:number=({saved:200,replayed:200,denied:404,conflict:409,invalid:400,blocked:409,unconfirmed:503} as Record<string,number>)[result.kind]??503;
     return respond(result.kind.toUpperCase(),status);
   }catch{return respond("UNCONFIRMED",503);}
 }
