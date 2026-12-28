@@ -1,0 +1,40 @@
+import { expect, test } from "@playwright/test";
+
+test("public navigation leads to gated intake without collecting PII", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Building teams that build the world." })).toBeVisible();
+  await page.getByRole("link", { name: "Find talent" }).click();
+  await expect(page.getByRole("heading", { name: "Registration is not open yet." })).toBeVisible();
+  await expect(page.locator("form")).toHaveCount(0);
+  await page.goto("/jobs");
+  await expect(page.getByText("There are no published vacancies on this preview.", { exact: false })).toBeVisible();
+});
+test("manifest and offline fallback are reachable, preview stays noindex", async ({ request }) => {
+  const manifest = await request.get("/manifest.webmanifest");
+  expect(manifest.ok()).toBeTruthy();
+  expect((await manifest.json()).display).toBe("standalone");
+  expect((await request.get("/offline.html")).ok()).toBeTruthy();
+  const health = await request.get("/api/health");
+  expect(await health.json()).toEqual({ status: "ok", slice: "foundation", integrationReady: false });
+  const auth = await request.get("/workspace/login");
+  expect(auth.headers()["x-robots-tag"]).toContain("noindex");
+  expect(auth.headers()["cache-control"]).toContain("no-store");
+});
+
+test("PWA caches only the offline shell", async ({ page, context }) => {
+  await page.goto("/");
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.reload();
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await page.goto("/workspace/login");
+  await page.goto("/");
+  const urls = await page.evaluate(async () => {
+    const keys = await caches.keys();
+    const guildKeys = keys.filter(key => key.startsWith("aec-guild-shell-"));
+    return Promise.all(guildKeys.map(async key => (await (await caches.open(key)).keys()).map(request => new URL(request.url).pathname)));
+  });
+  expect(urls.flat()).toEqual(["/offline.html"]);
+  await context.setOffline(true);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "You're offline" })).toBeVisible();
+});

@@ -1,0 +1,3 @@
+import { CTA, PageIntro } from "@/components/public-shell";
+export const metadata = { title: "How it works" };
+export default function Page() { return <PageIntro title="A clear recruitment process."><ol className="space-y-5 text-base">{["Share the hiring requirement and project context.", "Review relevant professional experience and skill evidence.", "Obtain permission before introducing candidate information to an employer.", "Coordinate feedback and track the hiring outcome."].map((step,i)=><li key={step} className="flex gap-4"><span aria-hidden className="font-semibold text-[#192d29]">{i+1}.</span>{step}</li>)}</ol><div className="mt-8"><CTA href="/employers/hire">Start a requirement</CTA></div></PageIntro>; }

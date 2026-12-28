@@ -1,0 +1,68 @@
+import Link from "next/link";
+import { buttonVariants } from "@heroui/styles";
+import type { ReactNode } from "react";
+import { InstallControl } from "./install-control";
+
+const navigation = [
+  { href: "/employers", label: "Employers" },
+  { href: "/professionals", label: "Professionals" },
+  { href: "/specialisms", label: "Specialisms" },
+  { href: "/jobs", label: "Jobs" },
+];
+
+export function Wordmark() {
+  return (
+    <Link href="/" className="inline-flex shrink-0 items-center gap-2 text-lg font-semibold tracking-tight text-[#192d29]" aria-label="AEC Guild home">
+      <span aria-hidden className="grid size-8 place-items-center rounded-sm bg-[#192d29] text-[11px] font-bold text-white">AG</span>
+      AEC Guild
+    </Link>
+  );
+}
+
+export function PublicShell({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">Skip to content</a>
+      <header className="border-b border-[#d8dfd8] bg-[#f7f7f2]">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4 md:px-10">
+          <Wordmark />
+          <nav aria-label="Main navigation" className="order-3 flex w-full flex-wrap gap-x-6 gap-y-2 text-sm text-[#465a52] md:order-none md:w-auto">
+            {navigation.map((item) => <Link key={item.href} href={item.href} className="py-1 transition hover:text-[#192d29] hover:underline">{item.label}</Link>)}
+          </nav>
+          <Link href="/employers/hire" className={buttonVariants({ variant: "primary", size: "md" }) + " shrink-0 rounded-md bg-[#192d29] text-white"}>Hire talent</Link>
+        </div>
+      </header>
+      <main id="main">{children}</main>
+      <footer className="border-t border-[#d8dfd8] bg-[#eff1eb]">
+        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-8 px-5 py-10 md:flex-row md:px-10">
+          <div className="max-w-sm">
+            <Wordmark />
+            <p className="mt-3 text-sm text-[#566560]">Specialist recruitment for the built environment.</p>
+          </div>
+          <nav aria-label="Footer" className="flex flex-wrap items-start gap-x-6 gap-y-3 text-sm text-[#465a52]">
+            <Link href="/about">About</Link>
+            <Link href="/how-it-works">How it works</Link>
+            <Link href="/verification">Verification</Link>
+            <Link href="/workspace/login">Staff workspace</Link>
+            <InstallControl />
+          </nav>
+        </div>
+      </footer>
+    </>
+  );
+}
+
+export function CTA({ href, children, secondary = false }: { href: string; children: ReactNode; secondary?: boolean }) {
+  return (
+    <Link href={href} className={buttonVariants({ variant: secondary ? "secondary" : "primary", size: "lg" }) + (secondary ? " rounded-md border border-[#c8d3c9] bg-transparent text-[#192d29]" : " rounded-md bg-[#192d29] text-white")}>{children}</Link>
+  );
+}
+
+export function PageIntro({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mx-auto max-w-7xl px-5 pt-14 pb-12 md:px-10 md:pt-20">
+      <h1 className="max-w-4xl text-4xl leading-tight font-semibold tracking-[-0.045em] md:text-6xl">{title}</h1>
+      <div className="mt-6 max-w-2xl text-lg leading-relaxed text-[#566560]">{children}</div>
+    </section>
+  );
+}
