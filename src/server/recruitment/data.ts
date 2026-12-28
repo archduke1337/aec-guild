@@ -77,7 +77,7 @@ export class Data{
     const row=await this.get("follow_ups",id,followupRow);
     this.scope({teamId:row.teamId,ownerId:row.assignedTo});
     const parent=await this.entity(row.entityType,row.entityId);
-    check(parent.ownerId===row.assignedTo||isManager(this.actor)&&row.status!=="open");
+    check(parent.ownerId===row.assignedTo||(isManager(this.actor)&&row.status!=="open"));
     return row;
   }
   async create(tableId:string,rowId:string,data:Record<string,unknown>){
