@@ -1,23 +1,49 @@
-# Implementation status — Phase 0
+# Implementation status — Phase 1 (v0.2.0)
 
 ## Implemented in source
-- Pinned Next.js App Router + HeroUI v3 + Tailwind + TypeScript foundation.
-- Public employer-first page and role-specific routes; no invented employer logo, job, or statistics.
-- Intake preview routes that do not accept candidate or employer personal data; staff workspace entry is gated.
-- Minimal PWA manifest, provisional app icons, service worker caching only static offline HTML; private navigation bypass.
-- Server-only Appwrite runtime/session client factories, safe environment parsing.
-- Initial strict intake schemas, deny-by-default policy functions and recruitment state transitions.
-- Unit and browser test definitions, GitHub Actions CI.
+- Preserved Phase 0 Next.js App Router + HeroUI + Tailwind + TypeScript foundation,
+  static public site, gated intake and only-offline-shell PWA. No unapproved
+  traffic, personal data collection or fake listings.
+- Versioned additive Appwrite schema: 15 Release-A server-only tables, typed
+  columns and indexes; schema plan, drift checking and provisioning script.
+- Staff SSR email/password sign-in, HttpOnly Secure/SameSite Strict cookie,
+  configurable verified TOTP/recovery-code MFA, optional Appwrite recovery OTP,
+  current-session revocation, no open website signup. Durable per-account and
+  global fixed-window counters; same-origin bounded auth POSTs; safe audit.
+- Active identity is freshly resolved from Appwrite Account, confirmed fixed
+  staff Team membership and active matching server-only profile; allowed
+  Team role intersection. Profile operator sync/disable and rate bucket prune.
+- Protected workspace shell, read-only scoped employer lead list/detail,
+  owner-only same-team staff profile directory. Repositories authorize
+  independent of layout and verify retrieved row scope; no owner override.
+- Independent unit, mocked-provider auth handler, repository tests and opt-in
+  real Appwrite smoke; CI build and browser checks. Documentation now includes
+  setup, architecture and operational caveats.
 
-## Not implemented or verified
-No real Appwrite project credentials, tables, permissions, document scanner, staff Auth,
-public form submission, mail provider, ATS, verification operations or external deployment.
-No live data. Brand and icon are provisional. Real public launch requires approved
-branding, privacy, consent, retention and verified services/job listings. Do not index or publish.
+## Verification (28 December 2026)
+- `pnpm appwrite:plan`: validated manifest and listed 15 private tables.
+- ESLint, strict TypeScript and Next production build passed.
+- Vitest: 42 tests passed (pure policy/config/validation plus mocked Appwrite
+  provider boundary; not live Appwrite).
+- Playwright: 8 tests passed on desktop/mobile Chromium emulation using a
+  temporary local Chromium binary. Public pages, gated private access, auth
+  endpoint fail-closed behavior, no-store headers and PWA offline/cache
+  regression. Physical PWA install and Safari/iOS remain unverified.
 
-## Foundation verification (28 December 2026)
-- ESLint, strict TypeScript and production build: passed.
-- Vitest: 9/9 passed.
-- Playwright: 6/6 passed across desktop and mobile Chromium emulation using a temporary local Chromium binary; includes offline navigation and cache scope.
-- Physical mobile installation, Safari/iOS behavior, push notifications, live backend and production deployment remain unverified.
-- Package versions are pinned; ESLint 9 is used for compatibility with the Next.js lint dependency chain.
+## Not implemented, enabled or verified
+No actual Appwrite project/credentials provisioned or supplied. Schema replay,
+provider column/index compatibility, real team membership and session factors,
+API-key permissions, live rate increment concurrency, MFA enrollment, actual
+auth/recovery mail and revocation behavior remain staging gates. Mandatory
+MFA supports TOTP/recovery-code only and must be tested before enforcement.
+All auth endpoints and recovery are explicitly gated by environment; no
+credentials have been added to Git. Appwrite Integration smoke is opt-in.
+Owner account/role changes are Console/operator controlled; directory is
+read-only. No live lead intake or triage mutation, file uploads/storage
+scanning, verified consent workflow, transaction/outbox delivery, jobs
+publishing, full ATS, verification pipeline, finance or external deployment.
+Later tables and columns are staged additions. Audit events are append-only
+by application convention rather than tamper-proof provider storage.
+Branding remains provisional; real deployments require client-approved
+branding, consent, privacy, retention, WAF/abuse protection, cleanup jobs,
+provider permissions, threat review and UAT.

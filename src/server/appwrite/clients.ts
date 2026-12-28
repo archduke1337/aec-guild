@@ -16,3 +16,9 @@ export function createRuntimeClient() {
   const client = new Client().setEndpoint(config.APPWRITE_ENDPOINT).setProject(config.APPWRITE_PROJECT_ID).setKey(config.APPWRITE_RUNTIME_API_KEY);
   return { tables: new TablesDB(client), storage: new Storage(client), databaseId: config.APPWRITE_DATABASE_ID };
 }
+
+/** Dedicated sessions-only server key; never used for data access. */
+export function createAuthClient(config: NonNullable<ReturnType<typeof import("@/config/appwrite-env").getAuthConfig>>) {
+  const client = new Client().setEndpoint(config.APPWRITE_ENDPOINT).setProject(config.APPWRITE_PROJECT_ID).setKey(config.APPWRITE_AUTH_API_KEY);
+  return new Account(client);
+}

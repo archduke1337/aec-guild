@@ -15,7 +15,7 @@ test("manifest and offline fallback are reachable, preview stays noindex", async
   expect((await manifest.json()).display).toBe("standalone");
   expect((await request.get("/offline.html")).ok()).toBeTruthy();
   const health = await request.get("/api/health");
-  expect(await health.json()).toEqual({ status: "ok", slice: "foundation", integrationReady: false });
+  expect(await health.json()).toEqual({ status: "ok", slice: "phase-one", integrationReady: false });
   const auth = await request.get("/workspace/login");
   expect(auth.headers()["x-robots-tag"]).toContain("noindex");
   expect(auth.headers()["cache-control"]).toContain("no-store");
@@ -37,4 +37,18 @@ test("PWA caches only the offline shell", async ({ page, context }) => {
   await context.setOffline(true);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "You're offline" })).toBeVisible();
+});
+
+test("protected workspace and all auth endpoints fail closed without environment",async({page,request})=>{
+  await page.goto("/workspace");
+  await expect(page).toHaveURL(/\/workspace\/login/);
+  await expect(page.getByText("Staff sign-in is currently unavailable.",{exact:false})).toBeVisible();
+  await expect(page.locator("form")).toHaveCount(0);
+  for(const endpoint of ["login","logout","mfa","recovery"]){
+    const response=await request.post("/api/v1/auth/"+endpoint,{form:{email:"test@example.invalid",password:"synthetic"}});
+    expect(response.status()).toBe(503);
+    expect(response.headers()["cache-control"]).toContain("no-store");
+  }
+  await page.goto("/workspace/leads/unknown");
+  await expect(page.getByText("Synthetic Company",{exact:false})).toHaveCount(0);
 });
