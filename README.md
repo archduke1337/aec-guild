@@ -1,6 +1,6 @@
 # AEC Guild
 
-Specialist AEC recruitment platform, built by Zocav. Phase 0 foundation, not production.
+Specialist AEC recruitment platform, built by Zocav. Phase 1 engineering increment, not production.
 
 ## Stack
 
@@ -35,6 +35,16 @@ development project credentials are available. Do not use production credentials
 - AGENTS.md — mandatory implementation constraints for coding agents.
 - appwrite/schema/README.md — schema migration boundary.
 
-Next steps: establish isolated Appwrite development project, validate SDK/transactions
-and permissions, provision the initial data schema, authorize staff SSR sessions, then
-implement durable intake, consent, outbox and audit before enabling real forms.
+Next steps: provision the isolated Appwrite project, verify the live schema, auth
+and permissions, then implement durable intake, consent and transactional outbox
+before enabling real forms.
+
+## Phase 1 Appwrite integration
+
+Read [Appwrite setup](docs/APPWRITE_SETUP.md) and the
+[architecture & file structure](docs/PHASE_ONE_ARCHITECTURE.md).
+The workspace login, TOTP/recovery-code MFA, optional recovery, session
+enforcement and role-scoped reads are implemented. They stay closed until
+valid environment configuration and isolated staging verification. The
+schema migration is additive; separate operator and runtime keys are required.
+`pnpm appwrite:plan` prints the offline schema inventory.

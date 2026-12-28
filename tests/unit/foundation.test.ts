@@ -11,20 +11,20 @@ describe("authorization foundation", () => {
     expect(authorize(actor(["owner"], false), "staff.manage")).toBe(false);
   });
   it("rejects cross-assignment reads", () => {
-    expect(authorize(actor(["recruiter"]), "lead.read", { assignedTo: "staff-2" })).toBe(false);
-    expect(authorize(actor(["recruiter"]), "lead.read", { assignedTo: "staff-1" })).toBe(true);
+    expect(authorize(actor(["recruiter"]), "lead.read", { assignedTo: "staff-2", confirmedTeamAccess: true })).toBe(false);
+    expect(authorize(actor(["recruiter"]), "lead.read", { assignedTo: "staff-1", confirmedTeamAccess: true })).toBe(true);
   });
   it("requires validated team scope for managers", () => {
     expect(authorize(actor(["manager"]), "lead.update")).toBe(false);
     expect(authorize(actor(["manager"]), "lead.update", { confirmedTeamAccess: true })).toBe(true);
   });
   it("does not grant blanket owner access to verification", () => {
-    expect(authorize(actor(["owner"]), "evidence.read", { evidenceClass: "verification", assignedTo: "staff-1" })).toBe(false);
-    expect(authorize(actor(["verifier"]), "evidence.read", { evidenceClass: "verification", assignedTo: "staff-1" })).toBe(true);
-    expect(authorize(actor(["verifier"]), "verification.complete", { assignedTo: "staff-2" })).toBe(false);
+    expect(authorize(actor(["owner"]), "evidence.read", { evidenceClass: "verification", assignedTo: "staff-1", confirmedTeamAccess: true })).toBe(false);
+    expect(authorize(actor(["verifier"]), "evidence.read", { evidenceClass: "verification", assignedTo: "staff-1", confirmedTeamAccess: true })).toBe(true);
+    expect(authorize(actor(["verifier"]), "verification.complete", { assignedTo: "staff-2", confirmedTeamAccess: true })).toBe(false);
   });
   it("requires explicit consent, employer approval and active mandate for candidate sharing", () => {
-    const scope = { assignedTo: "staff-1", consentValid: true, employerApproved: true, mandateActive: true };
+    const scope = { assignedTo: "staff-1", confirmedTeamAccess: true, consentValid: true, employerApproved: true, mandateActive: true };
     expect(authorize(actor(["recruiter"]), "candidate.share", scope)).toBe(true);
     expect(authorize(actor(["recruiter"]), "candidate.share", { ...scope, consentValid: false })).toBe(false);
     expect(authorize(actor(["recruiter"]), "candidate.share", { ...scope, employerApproved: false })).toBe(false);

@@ -2,9 +2,10 @@
  * Pure, deliberately small initial authorization policy.
  * The service layer must construct Actor/Scope from Appwrite-backed,
  * authoritative membership and resource records. Never accept them from clients.
- * Not wired to live data yet. All unspecified permissions deny.
+ * Services derive scope from trusted rows; all unspecified permissions deny.
  */
-export type StaffRole = "owner" | "manager" | "recruiter" | "verifier" | "publisher" | "finance";
+export const staffRoles = ["owner", "manager", "recruiter", "verifier", "publisher", "finance"] as const;
+export type StaffRole = typeof staffRoles[number];
 export type Actor = { userId: string; active: boolean; roles: ReadonlyArray<StaffRole> };
 export type Scope = {
   assignedTo?: string;
@@ -13,23 +14,26 @@ export type Scope = {
   consentValid?: boolean;
   employerApproved?: boolean;
   mandateActive?: boolean;
+  evidenceApproved?: boolean;
+  jobApproved?: boolean;
 };
-export type Action = "staff.manage" | "lead.read" | "lead.update" | "evidence.read" | "verification.complete" | "candidate.share" | "job.publish";
+export type Action = "workspace.enter" | "staff.manage" | "lead.read" | "lead.update" | "evidence.read" | "verification.complete" | "candidate.share" | "job.publish";
 
 export function authorize(actor: Actor | null, action: Action, scope: Scope = {}): boolean {
   if (!actor?.active || !actor.userId) return false;
   const has = (...roles: StaffRole[]) => roles.some(role => actor.roles.includes(role));
   const assigned = scope.assignedTo === actor.userId;
   const team = scope.confirmedTeamAccess === true;
-  const recruitmentScope = (has("recruiter") && assigned) || (has("manager") && team);
+  const recruitmentScope = team && ((has("recruiter") && assigned) || has("manager"));
   switch (action) {
+    case "workspace.enter": return has(...staffRoles);
     case "staff.manage": return has("owner");
     case "lead.read":
     case "lead.update": return recruitmentScope;
-    case "evidence.read": return scope.evidenceClass === "verification" ? has("verifier") && assigned : scope.evidenceClass === "candidate" && recruitmentScope;
-    case "verification.complete": return has("verifier") && assigned;
+    case "evidence.read": return scope.evidenceClass === "verification" ? team && has("verifier") && assigned : scope.evidenceClass === "candidate" && recruitmentScope;
+    case "verification.complete": return team && has("verifier") && assigned && scope.evidenceApproved === true && scope.consentValid === true;
     case "candidate.share": return recruitmentScope && scope.consentValid === true && scope.employerApproved === true && scope.mandateActive === true;
-    case "job.publish": return has("publisher");
+    case "job.publish": return team && has("publisher") && scope.jobApproved === true;
     default: return false;
   }
 }

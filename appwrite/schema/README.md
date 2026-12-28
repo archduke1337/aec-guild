@@ -1,7 +1,24 @@
-# Appwrite schema planning
+# Appwrite schema — migration 001 (Phase 1)
 
-The authoritative logical data dictionary lives in docs/MASTER_PLAN.md §5.
-This directory is reserved for versioned, additive migration manifests. The
-initial project IDs, exact column definitions/limits, permission grants, transaction
-behavior and quotas must be validated in an isolated Appwrite development project
-before provisioning. No schema was provisioned by the foundation commit.
+`001-phase-one.json` is the executable, versioned Release-A schema. Fifteen tables
+are defined, with required/bounded typed fields and query indexes. Additional
+recruitment, organizations, commercial and verification tables/fields are deferred
+to their workflow migrations (see `docs/MASTER_PLAN.md` §5). No public form is enabled.
+
+Every table is created **disabled for ordinary SDK users**, with empty table
+permissions and row security enabled. Appwrite API-key clients can still operate
+on disabled tables; this must be verified in the isolated staging project.
+Runtime-created rows explicitly grant no client permissions. All data access
+runs through Next.js server repositories and purpose-specific policy. No public
+tables, broad permissions, sample accounts, real customer data or secrets.
+
+- `pnpm appwrite:plan`: offline manifest validation and inventory.
+- `pnpm appwrite:migrate`: read-only check of configured development project;
+  reports missing resources and rejects drift.
+- `pnpm appwrite:migrate --apply --confirm-project=<exact-project-id>`: additive
+  provisioning after reviewing the read-only check. Columns/indexes are polled
+  until available; drift aborts rather than modifying or deleting existing schema.
+  If interrupted, inspect and rerun; partial additive changes may already exist.
+
+Backend compatibility, access denial, migration replay and quotas are unverified
+without a real isolated project. See [setup](../../docs/APPWRITE_SETUP.md).
