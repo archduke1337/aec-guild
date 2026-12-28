@@ -15,7 +15,7 @@ test("manifest and offline fallback are reachable, preview stays noindex", async
   expect((await manifest.json()).display).toBe("standalone");
   expect((await request.get("/offline.html")).ok()).toBeTruthy();
   const health = await request.get("/api/health");
-  expect(await health.json()).toEqual({ status: "ok", slice: "phase-two", integrationReady: false });
+  expect(await health.json()).toEqual({ status: "ok", slice: "phase-three", integrationReady: false });
   const auth = await request.get("/workspace/login");
   expect(auth.headers()["x-robots-tag"]).toContain("noindex");
   expect(auth.headers()["cache-control"]).toContain("no-store");
@@ -65,4 +65,14 @@ test("all three public submissions stay closed by default and staff review is pr
     await page.goto(path);
     await expect(page).toHaveURL(/\/workspace\/login/);
   }
+});
+
+test("recruitment workspace and mutation endpoints default closed",async({page,request})=>{
+  for(const path of ["/workspace/requirements","/workspace/organizations/unknown","/workspace/recruitment","/workspace/recruitment/unknown","/workspace/follow-ups"]){
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/workspace\/login/);
+  }
+  const res=await request.post("/api/v1/staff/recruitment",{data:{action:"convert_lead",id:"synthetic"}});
+  expect(res.status()).toBe(503);
+  expect(res.headers()["cache-control"]).toContain("no-store");
 });

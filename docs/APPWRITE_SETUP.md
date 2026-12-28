@@ -3,7 +3,7 @@
 **Appwrite is already self-hosted on your server.** Nothing here installs,
 replaces, upgrades or deploys Appwrite. Configure only an isolated project on
 that existing instance, after verifying its version supports the pinned
-TablesDB transaction/column SDK. Phase 2 details: [intake](PHASE_TWO_INTAKE.md).
+TablesDB transaction/column SDK. Phase 2 details: [intake](PHASE_TWO_INTAKE.md). Phase 3 details: [recruitment](PHASE_THREE_RECRUITMENT.md).
 
 ## 0. Before you start
 

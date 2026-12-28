@@ -1,6 +1,6 @@
 # AEC Guild
 
-Specialist AEC recruitment platform, built by Zocav. Phase 2 engineering increment, not production.
+Specialist AEC recruitment platform, built by Zocav. Phase 3 engineering increment, not production.
 
 ## Stack
 
@@ -24,6 +24,7 @@ pnpm check
 pnpm exec playwright install chromium
 pnpm test:e2e
 pnpm test:e2e:intake
+pnpm test:e2e:recruitment
 ```
 
 Never put secrets in Git. Copy .env.example to .env.local only when isolated Appwrite
@@ -57,3 +58,11 @@ Guest employer, candidate and contact intake; atomic submissions, consent
 ledger, manager privacy review, duplicate hints, scoped candidate views and
 opt-in notification worker. Check [status](docs/STATUS.md) for verification
 limits. No accounts for guests, live mail or production activation yet.
+
+## Phase 3 recruitment CRM / ATS
+
+[Recruitment architecture, file structure, security and runbook](docs/PHASE_THREE_RECRUITMENT.md).
+Scoped staff assignment and lead conversion, private organizations and approved
+mandates, per-mandate candidate pipeline, separate scoped consent, manually
+recorded introductions/interviews/offers/hires and follow-ups. Release flags
+default closed; see docs/STATUS.md for local versus actual backend verification.

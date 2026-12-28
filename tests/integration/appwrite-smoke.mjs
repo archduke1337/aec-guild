@@ -26,7 +26,7 @@ try {
   assert.equal(profile.authUserId,user.$id);
   // An ordinary authenticated SDK must never bypass the Next.js ABAC boundary.
   const ordinary=new TablesDB(sessionClient);
-  for(const tableId of ["staff_profiles","employer_leads","audit_logs","professionals","rate_limit_buckets"]) {
+  for(const tableId of ["staff_profiles","employer_leads","audit_logs","professionals","rate_limit_buckets","organizations","employer_contacts","hiring_requirements","candidate_submissions","recruitment_events","profile_shares","interviews","follow_ups"]) {
     await assert.rejects(ordinary.listRows({databaseId:env.APPWRITE_DATABASE_ID,tableId,queries:[Query.limit(1)]}),error=>[401,403,404].includes(error?.code));
   }
   await account.deleteSession({sessionId:"current"});

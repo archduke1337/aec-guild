@@ -1,0 +1,755 @@
+{
+  "version": 3,
+  "tables": [
+    {
+      "id": "professionals",
+      "columns": [
+        {
+          "key": "revision",
+          "type": "integer",
+          "min": 1,
+          "max": 2147483647,
+          "required": false
+        }
+      ],
+      "indexes": []
+    },
+    {
+      "id": "follow_ups",
+      "columns": [
+        {
+          "key": "revision",
+          "type": "integer",
+          "min": 1,
+          "max": 2147483647,
+          "required": false
+        },
+        {
+          "key": "reason",
+          "type": "varchar",
+          "size": 240,
+          "required": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "team_due",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "dueAt"
+          ]
+        },
+        {
+          "key": "team_assignee",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "assignedTo",
+            "dueAt"
+          ]
+        },
+        {
+          "key": "team_entity",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "entityId",
+            "status"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "organizations",
+      "columns": [
+        {
+          "key": "teamId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "legalDisplayName",
+          "type": "varchar",
+          "size": 120,
+          "required": true
+        },
+        {
+          "key": "city",
+          "type": "varchar",
+          "size": 120,
+          "required": true
+        },
+        {
+          "key": "legitimacyStatus",
+          "type": "varchar",
+          "size": 32,
+          "required": true
+        },
+        {
+          "key": "ownerId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "revision",
+          "type": "integer",
+          "min": 1,
+          "max": 2147483647,
+          "required": true
+        },
+        {
+          "key": "reviewRef",
+          "type": "varchar",
+          "size": 120,
+          "required": false
+        },
+        {
+          "key": "reviewedAt",
+          "type": "datetime",
+          "required": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "team_owner",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "ownerId"
+          ]
+        },
+        {
+          "key": "team_name",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "legalDisplayName"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "employer_contacts",
+      "columns": [
+        {
+          "key": "teamId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "organizationId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "employerLeadId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "name",
+          "type": "varchar",
+          "size": 120,
+          "required": true
+        },
+        {
+          "key": "email",
+          "type": "varchar",
+          "size": 254,
+          "required": true
+        },
+        {
+          "key": "phone",
+          "type": "varchar",
+          "size": 24,
+          "required": true
+        },
+        {
+          "key": "designation",
+          "type": "varchar",
+          "size": 120,
+          "required": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "team_org",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "organizationId"
+          ]
+        },
+        {
+          "key": "lead",
+          "type": "unique",
+          "columns": [
+            "employerLeadId"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hiring_requirements",
+      "columns": [
+        {
+          "key": "teamId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "ownerId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "revision",
+          "type": "integer",
+          "min": 1,
+          "max": 2147483647,
+          "required": true
+        },
+        {
+          "key": "organizationId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "employerLeadId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "title",
+          "type": "varchar",
+          "size": 120,
+          "required": true
+        },
+        {
+          "key": "disciplineId",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "openings",
+          "type": "integer",
+          "min": 1,
+          "max": 100,
+          "required": true
+        },
+        {
+          "key": "filledCount",
+          "type": "integer",
+          "min": 0,
+          "max": 100,
+          "required": true
+        },
+        {
+          "key": "city",
+          "type": "varchar",
+          "size": 120,
+          "required": true
+        },
+        {
+          "key": "urgency",
+          "type": "varchar",
+          "size": 32,
+          "required": true
+        },
+        {
+          "key": "status",
+          "type": "varchar",
+          "size": 32,
+          "required": true
+        },
+        {
+          "key": "agreementRef",
+          "type": "varchar",
+          "size": 120,
+          "required": false
+        },
+        {
+          "key": "activatedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "closedAt",
+          "type": "datetime",
+          "required": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "lead",
+          "type": "unique",
+          "columns": [
+            "employerLeadId"
+          ]
+        },
+        {
+          "key": "team_owner",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "ownerId"
+          ]
+        },
+        {
+          "key": "team_status",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "status"
+          ]
+        },
+        {
+          "key": "org",
+          "type": "key",
+          "columns": [
+            "organizationId"
+          ]
+        },
+        {
+          "key": "team_org",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "organizationId"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "candidate_submissions",
+      "columns": [
+        {
+          "key": "teamId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "ownerId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "revision",
+          "type": "integer",
+          "min": 1,
+          "max": 2147483647,
+          "required": true
+        },
+        {
+          "key": "requirementId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "professionalId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "stage",
+          "type": "varchar",
+          "size": 32,
+          "required": true
+        },
+        {
+          "key": "screeningSummary",
+          "type": "varchar",
+          "size": 512,
+          "required": false
+        },
+        {
+          "key": "consentRecordId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "introducedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "rejectionReason",
+          "type": "varchar",
+          "size": 240,
+          "required": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "pair",
+          "type": "unique",
+          "columns": [
+            "requirementId",
+            "professionalId"
+          ]
+        },
+        {
+          "key": "team_requirement",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "requirementId"
+          ]
+        },
+        {
+          "key": "team_owner",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "ownerId"
+          ]
+        },
+        {
+          "key": "team_stage",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "stage"
+          ]
+        },
+        {
+          "key": "team_owner_stage",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "ownerId",
+            "stage"
+          ]
+        },
+        {
+          "key": "team_req_owner",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "requirementId",
+            "ownerId"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "recruitment_events",
+      "columns": [
+        {
+          "key": "teamId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "actorId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "action",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "entityType",
+          "type": "varchar",
+          "size": 32,
+          "required": true
+        },
+        {
+          "key": "entityId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "operationKey",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "fingerprint",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "occurredAt",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "key": "reason",
+          "type": "varchar",
+          "size": 240,
+          "required": false
+        },
+        {
+          "key": "fromState",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        },
+        {
+          "key": "toState",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "team_entity",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "entityId"
+          ]
+        },
+        {
+          "key": "team_op",
+          "type": "unique",
+          "columns": [
+            "teamId",
+            "operationKey"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "profile_shares",
+      "columns": [
+        {
+          "key": "teamId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "requirementId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "professionalId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "organizationId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "submissionId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "consentRecordId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "approvedBy",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "approvalRef",
+          "type": "varchar",
+          "size": 120,
+          "required": true
+        },
+        {
+          "key": "allowedFields",
+          "type": "varchar",
+          "size": 240,
+          "required": true
+        },
+        {
+          "key": "status",
+          "type": "varchar",
+          "size": 32,
+          "required": true
+        },
+        {
+          "key": "expiresAt",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "key": "sharedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "revokedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "disclosureRef",
+          "type": "varchar",
+          "size": 120,
+          "required": false
+        },
+        {
+          "key": "revision",
+          "type": "integer",
+          "min": 1,
+          "max": 2147483647,
+          "required": true
+        },
+        {
+          "key": "policyVersion",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        }
+      ],
+      "indexes": [
+        {
+          "key": "submission",
+          "type": "unique",
+          "columns": [
+            "submissionId"
+          ]
+        },
+        {
+          "key": "team_requirement",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "requirementId"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "interviews",
+      "columns": [
+        {
+          "key": "teamId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "ownerId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "revision",
+          "type": "integer",
+          "min": 1,
+          "max": 2147483647,
+          "required": true
+        },
+        {
+          "key": "submissionId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "requirementId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "scheduledAt",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "key": "format",
+          "type": "varchar",
+          "size": 32,
+          "required": true
+        },
+        {
+          "key": "status",
+          "type": "varchar",
+          "size": 32,
+          "required": true
+        },
+        {
+          "key": "reference",
+          "type": "varchar",
+          "size": 120,
+          "required": true
+        },
+        {
+          "key": "outcome",
+          "type": "varchar",
+          "size": 240,
+          "required": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "team_owner",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "ownerId"
+          ]
+        },
+        {
+          "key": "team_submission",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "submissionId"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "consent_records",
+      "columns": [],
+      "indexes": [
+        {
+          "key": "team_subject_scope",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "subjectId",
+            "purpose",
+            "scopeRef"
+          ]
+        }
+      ]
+    }
+  ]
+}
