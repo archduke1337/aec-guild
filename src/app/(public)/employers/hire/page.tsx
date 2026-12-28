@@ -1,3 +1,4 @@
-import { IntakePreview } from "@/components/intake-preview";
+import { IntakePage } from "@/components/intake-page";
 export const metadata = { title: "Hire talent" };
-export default function Page() { return <IntakePreview kind="employer" />; }
+export const dynamic="force-dynamic";
+export default function Page() { return <IntakePage kind="employer" />; }

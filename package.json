@@ -1,6 +1,6 @@
 {
   "name": "aec-guild",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "packageManager": "pnpm@11.25.0",
   "engines": {
@@ -19,7 +19,10 @@
     "appwrite:migrate": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.provision scripts/migrate-appwrite.mjs",
     "appwrite:staff": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.provision scripts/sync-staff-profile.mjs",
     "test:integration": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.integration tests/integration/appwrite-smoke.mjs",
-    "appwrite:prune-rates": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.provision scripts/prune-auth-rates.mjs"
+    "appwrite:prune-rates": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.provision scripts/prune-auth-rates.mjs",
+    "appwrite:dispatch-intake": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.notifications scripts/dispatch-intake.mjs",
+    "test:e2e:intake": "playwright test --config playwright.intake.config.ts",
+    "test:integration:intake": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.integration tests/integration/intake-smoke.mjs"
   },
   "dependencies": {
     "@heroui/react": "3.2.9",

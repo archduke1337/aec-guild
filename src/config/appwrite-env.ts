@@ -26,7 +26,7 @@ export function readRuntimeConfig(input: Record<string, string | undefined>) {
   return result.data;
 }
 
-const baseUrl = z.url().refine(value => {
+export const baseUrl = z.url().refine(value => {
   const url = new URL(value);
   const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
   return (url.protocol === "https:" || (loopback && url.protocol === "http:")) &&

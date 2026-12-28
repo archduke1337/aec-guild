@@ -1,12 +1,12 @@
 # AEC Guild
 
-Specialist AEC recruitment platform, built by Zocav. Phase 1 engineering increment, not production.
+Specialist AEC recruitment platform, built by Zocav. Phase 2 engineering increment, not production.
 
 ## Stack
 
 Next.js 16.5.3 App Router, React 19.3.1, HeroUI 3.2.9, Tailwind 4.3.5, TypeScript strict,
 Appwrite Server SDK, pnpm 11.25.0, Node 24.x, Vitest and Playwright.
-Deployment target: Vercel. Installable PWA foundation with an offline-only static fallback.
+Deployment target: Vercel, with your existing self-hosted Appwrite server. Installable PWA foundation with an offline-only static fallback.
 
 ## Local development
 
@@ -16,13 +16,14 @@ pnpm dev
 ```
 
 Open http://localhost:3000. Public preview routes render without external services.
-No intake forms accept PII and no staff authentication is activated until the backend
+Intake and staff authentication are disabled by default until the backend
 and business/privacy approvals are ready. The preview is intentionally not indexed.
 
 ```sh
 pnpm check
 pnpm exec playwright install chromium
 pnpm test:e2e
+pnpm test:e2e:intake
 ```
 
 Never put secrets in Git. Copy .env.example to .env.local only when isolated Appwrite
@@ -35,9 +36,9 @@ development project credentials are available. Do not use production credentials
 - AGENTS.md — mandatory implementation constraints for coding agents.
 - appwrite/schema/README.md — schema migration boundary.
 
-Next steps: provision the isolated Appwrite project, verify the live schema, auth
-and permissions, then implement durable intake, consent and transactional outbox
-before enabling real forms.
+Next steps: configure an isolated project on your existing Appwrite server, run
+the additive migrations and verify real SDK compatibility, auth, transactions,
+consent and notifications before enabling real forms. No server installation.
 
 ## Phase 1 Appwrite integration
 
@@ -48,3 +49,11 @@ enforcement and role-scoped reads are implemented. They stay closed until
 valid environment configuration and isolated staging verification. The
 schema migration is additive; separate operator and runtime keys are required.
 `pnpm appwrite:plan` prints the offline schema inventory.
+
+## Phase 2 onboarding and consent
+
+[Implementation, structure and verification checklist](docs/PHASE_TWO_INTAKE.md).
+Guest employer, candidate and contact intake; atomic submissions, consent
+ledger, manager privacy review, duplicate hints, scoped candidate views and
+opt-in notification worker. Check [status](docs/STATUS.md) for verification
+limits. No accounts for guests, live mail or production activation yet.

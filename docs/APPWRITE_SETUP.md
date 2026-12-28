@@ -1,4 +1,9 @@
-# Phase 1 — Appwrite setup and verification
+# Appwrite existing deployment — project configuration and verification
+
+**Appwrite is already self-hosted on your server.** Nothing here installs,
+replaces, upgrades or deploys Appwrite. Configure only an isolated project on
+that existing instance, after verifying its version supports the pinned
+TablesDB transaction/column SDK. Phase 2 details: [intake](PHASE_TWO_INTAKE.md).
 
 ## 0. Before you start
 
@@ -17,7 +22,7 @@ Reference: [SSR authentication](https://appwrite.io/docs/products/auth/server-si
 
 ## 1. Console configuration
 
-1. Create the development project, choose an appropriate region, and note the
+1. Select or create an isolated development project on the existing server and note the
    HTTPS /v1 endpoint and exact project ID. Register local and approved staging
    Web platforms. Create a dedicated staff Team with a stable ID. Enable
    membership privacy for unnecessary contact fields. No open staff registration
