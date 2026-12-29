@@ -6,7 +6,7 @@ const configSchema=z.object({
   AEC_RECRUITMENT_STAGING_VERIFIED:z.literal("true"),
   AEC_RECRUITMENT_HMAC_SECRET:z.string().min(32),
   AEC_INTRODUCTION_VERIFIED:z.enum(["true","false"]).default("false"),
-  AEC_INTRODUCTION_NOTICE_VERSION:z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/).optional(),
+  AEC_INTRODUCTION_NOTICE_VERSION:z.preprocess(value=>value===""?undefined:value,z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/).optional()),
 });
 function readRecruitmentConfig(env:Record<string,string|undefined>){
   const auth=getAuthConfig(env),parsed=configSchema.safeParse(env);

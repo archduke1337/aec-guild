@@ -10,7 +10,7 @@ import { audit } from "@/server/security/audit";
 import { providerCode } from "@/server/auth/resolve";
 
 const summary=z.object({$id:appwriteId,teamId:appwriteId,ownerId:appwriteId.nullish(),fullName:z.string().min(1).max(120),city:z.string().max(120),disciplineId:z.string().max(64),experienceMonths:z.number().int().nonnegative(),availability:z.string().max(32),status:z.string().max(32)});
-const detail=summary.extend({email:z.email(),normalizedEmail:z.string(),phone:z.string().nullish(),normalizedPhone:z.string().nullish(),portfolioUrl:z.url().refine(value=>{const url=new URL(value);return url.protocol==="https:"&&!url.username&&!url.password;}).nullish()});
+const detail=summary.extend({email:z.email(),normalizedEmail:z.string(),phone:z.string().nullish(),normalizedPhone:z.string().nullish(),portfolioUrl:z.url().refine(value=>{if(!URL.canParse(value))return false;const url=new URL(value);return url.protocol==="https:"&&!url.username&&!url.password;}).nullish()});
 const fields=["$id","teamId","ownerId","fullName","city","disciplineId","experienceMonths","availability","status"];
 const dto=(row:z.infer<typeof summary>)=>({id:row.$id,fullName:row.fullName,city:row.city,discipline:row.disciplineId,experienceMonths:row.experienceMonths,availability:row.availability,status:row.status});
 export async function listProfessionals(page:number){

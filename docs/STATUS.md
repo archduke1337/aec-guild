@@ -145,3 +145,35 @@ readiness claim. See PHASE_TWO_INTAKE.md and PHASE_THREE_RECRUITMENT.md.
   config denial for strict verification and worker apply passed. No live schema,
   Appwrite session, provider messaging, scanner or external data were exercised.
 - See the Phase Six audit register for remaining deployment acceptance gates.
+
+## Phase 7 production provisioning (29 December 2026)
+- Live HTTPS provider and project API-key authentication verified (Appwrite 2.8.0,
+  pinned server SDK 33.1.0). Initially empty dedicated production project:
+  created v6 database, 23 tables / 275 columns / 85 indexes, empty staff team and
+  three restricted buckets. No production candidate/staff rows or files created.
+- Provider enablement drift after successful creation and read prompted
+  containment; initial anonymous 200/empty responses were inconclusive.
+  Parent DB and three buckets deliberately disabled; all 23 tables subsequently
+  verified disabled with row security and no grants. Final read-only probes:
+  23 privileged table lists succeeded; 23 anonymous table lists and 3 anonymous
+  file lists denied. This proves the observed contained state, not readiness.
+- Fresh bootstrap/metadata/lockdown utility uses version-tested bulk schema
+  payload and explicit verification; actual blank environment template regression
+  fixed (invalid URL refines and optional introduction notice).
+- Vercel project import blocked by missing GitHub Login Connection. No deployment;
+  staging project/account/keys, authenticated roles/MFA, real workflow transactions,
+  actual scanner/provider, backup, UAT and release approval remain blockers.
+- Detailed [Phase 7 record](PHASE_SEVEN_PROVISIONING.md).
+
+### Phase 7 local verification
+- Final `pnpm check` passed: ESLint, TypeScript, **134 Vitest tests** (21 files)
+  and production build. Strengthened malformed-portfolio regression re-run
+  passed after the full check.
+- First browser run exposed the copied environment template regression. After
+  remediation, **36/36 Playwright checks passed** with the populated-but-gated
+  local environment: 18 foundation/PWA, 4 intake, 6 recruitment, 4 jobs,
+  4 verification (desktop/mobile Chromium and synthetic staging fixtures).
+- Independent `appwrite:bootstrap --verify-contained --read-denials` also
+  returned exit 0 on the actual production provider after containment.
+- Temporary operator credential file removed; no API key, supplied project ID
+  or endpoint in tracked diff. Production operator must revoke the shared key.

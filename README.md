@@ -89,3 +89,10 @@ a configured staff auth path; HTTPS production-build staff auth requires MFA, in
 `pnpm appwrite:migrate --verify --confirm-project=YOUR_STAGING_PROJECT_ID`
 is a read-only completeness check and requires `APPWRITE_TEST_PROJECT_ID`
 matching that isolated project. No direct Appwrite user access is permitted.
+
+## Phase 7 production provisioning and containment
+See [live provisioning evidence, containment and release gates](docs/PHASE_SEVEN_PROVISIONING.md).
+`pnpm appwrite:bootstrap` is a read-only initial-project inventory by default.
+It can provision exact missing resources only with explicit project confirmation.
+Strict production readiness is not established; the newly provisioned production
+database and buckets were contained after provider enablement drift.
