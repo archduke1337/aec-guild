@@ -50,17 +50,17 @@ describe("Phase 3 recruitment invariants",()=>{
     const f=fixture();
     expect(await f.exec({action:"convert_lead",id:"lead",revision:1,attested:true})).toEqual({kind:"saved"});
     const req=stableRowId("requirement:lead");
-    expect(await f.exec({action:"requirement_stage",id:req,revision:1,target:"approved",reason:"Terms",reference:"TERMS-1"})).toEqual({kind:"blocked"});
+    expect(await f.exec({action:"requirement_stage",id:req,revision:f.get("hiring_requirements",req)!.revision,target:"approved",reason:"Terms",reference:"TERMS-1"})).toEqual({kind:"blocked"});
     f.lead("lead2");f.grant("lead2","employer_lead","hiring_request_processing");const req2=await f.mandate("lead2");
     expect(await f.exec({action:"approve_organization",id:req,revision:1,reference:"REVIEW-1",attested:true})).toEqual({kind:"saved"});
-    expect(await f.exec({action:"requirement_stage",id:req,revision:1,target:"approved",reason:"Terms",reference:"TERMS-1"})).toEqual({kind:"saved"});
-    expect(await f.exec({action:"requirement_stage",id:req,revision:2,target:"active",reason:"Activate"})).toEqual({kind:"saved"});
+    expect(await f.exec({action:"requirement_stage",id:req,revision:f.get("hiring_requirements",req)!.revision,target:"approved",reason:"Terms",reference:"TERMS-1"})).toEqual({kind:"saved"});
+    expect(await f.exec({action:"requirement_stage",id:req,revision:f.get("hiring_requirements",req)!.revision,target:"active",reason:"Activate"})).toEqual({kind:"saved"});
     const sub=await f.shortlist(req);
-    expect(await f.exec({action:"link_candidate",id:req2,revision:3,candidateId:"candidate"},recruiter)).toEqual({kind:"saved"});
+    expect(await f.exec({action:"link_candidate",id:req2,revision:f.get("hiring_requirements",req2)!.revision,candidateId:"candidate"},recruiter)).toEqual({kind:"saved"});
     expect(f.get("candidate_submissions",sub)?.stage).toBe("shortlisted");
     expect(f.get("candidate_submissions",stableRowId("submission:"+req2+":candidate"))?.stage).toBe("sourced");
     expect(f.get("professionals","candidate")?.status).toBe("active");
-    expect(await f.exec({action:"link_candidate",id:req,revision:4,candidateId:"candidate"},recruiter)).toEqual({kind:"conflict"});
+    expect(await f.exec({action:"link_candidate",id:req,revision:f.get("hiring_requirements",req)!.revision,candidateId:"candidate"},recruiter)).toEqual({kind:"conflict"});
   });
   it("requires separate scoped consent, records introduction/interview and fills capacity exactly once",async()=>{
     const f=fixture(),req=await f.mandate(),sub=await f.shortlist(req);
@@ -74,8 +74,8 @@ describe("Phase 3 recruitment invariants",()=>{
     const iid=stableRowId("interview:team:"+op);
     expect(await f.exec({action:"submission_stage",id:sub,revision:6,target:"offer",reason:"Offer"},recruiter)).toEqual({kind:"blocked"});
     expect(await f.exec({action:"interview_status",id:iid,revision:1,target:"completed",reason:"Interview completed"},recruiter,config,now+7200000)).toEqual({kind:"saved"});
-    expect(await f.exec({action:"submission_stage",id:sub,revision:6,target:"offer",reason:"Offer recorded"},recruiter,config,now+7200000)).toEqual({kind:"saved"});
-    const hired={action:"submission_stage",id:sub,revision:7,target:"hired",reason:"Employer confirmed hire",op:randomUUID()};
+    expect(await f.exec({action:"submission_stage",id:sub,revision:f.get("candidate_submissions",sub)!.revision,target:"offer",reason:"Offer recorded"},recruiter,config,now+7200000)).toEqual({kind:"saved"});
+    const hired={action:"submission_stage",id:sub,revision:f.get("candidate_submissions",sub)!.revision,target:"hired",reason:"Employer confirmed hire",op:randomUUID()};
     expect(await f.exec(hired,recruiter,config,now+7200000)).toEqual({kind:"saved"});
     expect(await f.exec(hired,recruiter,config,now+7200000)).toEqual({kind:"replayed"});
     expect(f.get("hiring_requirements",req)).toMatchObject({status:"filled",filledCount:1});
@@ -98,7 +98,7 @@ describe("Phase 3 recruitment invariants",()=>{
     expect(await f.exec({action:"assign_lead",id:"lead",revision:2,assignee:"manager"})).toEqual({kind:"blocked"});
     expect(await f.exec({action:"followup_status",id,revision:1,target:"completed",reason:"Handled review"},recruiter)).toEqual({kind:"saved"});
     expect(f.get("follow_ups",id)?.status).toBe("completed");
-    expect(await f.exec({action:"assign_lead",id:"lead",revision:2,assignee:"manager"})).toEqual({kind:"saved"});
+    expect(await f.exec({action:"assign_lead",id:"lead",revision:f.get("employer_leads","lead")!.revision,assignee:"manager"})).toEqual({kind:"saved"});
     expect(f.get("employer_leads","lead")?.ownerId).toBe("manager");
   });
   it("prevents two simultaneous hires from overfilling one remaining opening",async()=>{
@@ -111,9 +111,9 @@ describe("Phase 3 recruitment invariants",()=>{
       const op=randomUUID();
       expect(await f.exec({action:"schedule_interview",id:sub,revision:5,scheduledAt:new Date(now+3600000).toISOString(),format:"video",reference:"INTERVIEW-1",attested:true,op},recruiter)).toEqual({kind:"saved"});
       expect(await f.exec({action:"interview_status",id:stableRowId("interview:team:"+op),revision:1,target:"completed",reason:"Interview completed"},recruiter,config,now+7200000)).toEqual({kind:"saved"});
-      expect(await f.exec({action:"submission_stage",id:sub,revision:6,target:"offer",reason:"Offer recorded"},recruiter,config,now+7200000)).toEqual({kind:"saved"});
+      expect(await f.exec({action:"submission_stage",id:sub,revision:f.get("candidate_submissions",sub)!.revision,target:"offer",reason:"Offer recorded"},recruiter,config,now+7200000)).toEqual({kind:"saved"});
     }
-    const results=await Promise.all([a,b].map(id=>f.exec({action:"submission_stage",id,revision:7,target:"hired",reason:"Hiring confirmed"},recruiter,config,now+7200000)));
+    const results=await Promise.all([a,b].map(id=>f.exec({action:"submission_stage",id,revision:f.get("candidate_submissions",id)!.revision,target:"hired",reason:"Hiring confirmed"},recruiter,config,now+7200000)));
     expect(results.map(r=>r.kind).sort()).toEqual(["conflict","saved"]);
     expect(f.get("hiring_requirements",req)).toMatchObject({filledCount:1,status:"filled"});
     expect([a,b].filter(id=>f.get("candidate_submissions",id)?.stage==="hired")).toHaveLength(1);
@@ -124,5 +124,65 @@ describe("Phase 3 recruitment invariants",()=>{
     const results=await Promise.all([executeCommand(f.db,manager,config,a,["recruiter"],now),executeCommand(f.db,manager,config,b,["recruiter"],now)]);
     expect(results.map(r=>r.kind).sort()).toEqual(["conflict","saved"]);
     expect([...f.committed.keys()].filter(k=>k.startsWith("hiring_requirements:"))).toHaveLength(1);
+  });
+});
+
+describe("Phase 6 privacy and integration regressions",()=>{
+  it("allows verified specific withdrawal after hiring and general processing withdrawal, without reading PII",async()=>{
+    const f=fixture(),req=await f.mandate(),id=await f.shortlist(req);
+    expect(await f.exec({action:"approve_introduction",id,revision:3,reference:"CONSENT-1",attested:true,expiresAt:new Date(now+86400000).toISOString()})).toEqual({kind:"saved"});
+    const s=f.get("candidate_submissions",id)!;
+    f.set("candidate_submissions",id,{...s,stage:"hired",revision:5});
+    f.set("consent_records","general-withdrawal",{...f.get("consent_records","grant-candidate"),$id:"general-withdrawal",eventOf:"grant-candidate",status:"withdrawn",withdrawnAt:date});
+    const c={action:"revoke_introduction",id,revision:5,reference:"WITHDRAW-1",attested:true,op:randomUUID()};
+    expect(await f.exec(c,recruiter)).toEqual({kind:"denied"});
+    f.tables.getRow.mockClear();
+    expect(await f.exec(c,manager,{...config,introductionEnabled:false},now+3*86400000)).toEqual({kind:"saved"});
+    expect(await f.exec(c)).toEqual({kind:"replayed"});
+    expect(f.get("candidate_submissions",id)).toMatchObject({stage:"hired",revision:6});
+    const share=f.get("profile_shares",stableRowId("share:"+id))!;
+    expect(share.status).toBe("revoked");
+    expect(f.get("consent_records",stableRowId("withdrawal:"+share.consentRecordId))).toMatchObject({status:"withdrawn",purpose:"employer_introduction"});
+    expect(f.tables.getRow.mock.calls.every(([p])=>!["professionals","employer_leads","organizations","hiring_requirements"].includes(p.tableId))).toBe(true);
+    await expect(new Data(f.db,manager).submission(id)).rejects.toThrow();
+  });
+  it("rejects tampered scoped consent linkage on the privacy-only path",async()=>{
+    const f=fixture(),req=await f.mandate(),id=await f.shortlist(req);
+    expect(await f.exec({action:"approve_introduction",id,revision:3,reference:"CONSENT-1",attested:true,expiresAt:new Date(now+86400000).toISOString()})).toEqual({kind:"saved"});
+    const cid=stableRowId("introduction-consent:"+id);
+    f.set("consent_records",cid,{...f.get("consent_records",cid),scopeRef:"wrong-mandate"});
+    expect(await f.exec({action:"revoke_introduction",id,revision:4,reference:"WITHDRAW-1",attested:true})).toEqual({kind:"blocked"});
+    expect(f.get("profile_shares",stableRowId("share:"+id))?.status).toBe("approved");
+  });
+  it("rolls back an introduction approval racing general candidate withdrawal",async()=>{
+    const f=fixture(),req=await f.mandate(),id=await f.shortlist(req);
+    const commit=f.tables.updateTransaction.getMockImplementation()!;
+    let once=false;
+    f.tables.updateTransaction.mockImplementation(async p=>{
+      if(p.commit&&!once){
+        once=true;
+        const c=f.get("professionals","candidate")!;
+        f.set("professionals","candidate",{...c,revision:Number(c.revision??1)+1});
+        f.set("consent_records","race-withdrawal",{...f.get("consent_records","grant-candidate"),$id:"race-withdrawal",status:"withdrawn",eventOf:"grant-candidate",withdrawnAt:date});
+      }
+      return commit(p);
+    });
+    expect(await f.exec({action:"approve_introduction",id,revision:3,reference:"CONSENT-1",attested:true,expiresAt:new Date(now+86400000).toISOString()})).toEqual({kind:"conflict"});
+    expect(f.get("profile_shares",stableRowId("share:"+id))).toBeUndefined();
+    expect(f.get("candidate_submissions",id)?.stage).toBe("shortlisted");
+  });
+  it("blocks old notice version and a concurrently paused mandate",async()=>{
+    const f=fixture(),req=await f.mandate(),id=await f.shortlist(req);
+    expect(await f.exec({action:"approve_introduction",id,revision:3,reference:"CONSENT-1",attested:true,expiresAt:new Date(now+86400000).toISOString()})).toEqual({kind:"saved"});
+    const c={action:"record_introduction",id,revision:4,reference:"DISCLOSURE-1",attested:true};
+    expect(await f.exec(c,manager,{...config,AEC_INTRODUCTION_NOTICE_VERSION:"new-policy"})).toEqual({kind:"blocked"});
+    const commit=f.tables.updateTransaction.getMockImplementation()!;
+    let once=false;
+    f.tables.updateTransaction.mockImplementation(async p=>{
+      if(p.commit&&!once){once=true;const row=f.get("hiring_requirements",req)!;f.set("hiring_requirements",req,{...row,status:"on_hold",revision:Number(row.revision)+1});}
+      return commit(p);
+    });
+    expect(await f.exec(c)).toEqual({kind:"conflict"});
+    expect(f.get("candidate_submissions",id)?.stage).toBe("shortlisted");
   });
 });

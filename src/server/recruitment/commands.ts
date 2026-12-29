@@ -8,7 +8,7 @@ import { stableRowId } from "@/domains/intake/plan";
 import { getRecruitmentConfig } from "@/config/recruitment-env";
 import { createRuntimeClient } from "@/server/appwrite/clients";
 import { providerCode } from "@/server/auth/resolve";
-import { eligibleMemberIds,isManager,recruitmentActor } from "./access";
+import { eligibleMemberIds,isManager,recruitmentActor,introductionWithdrawalActor } from "./access";
 import { Data,check,Rejected,type DB } from "./data";
 
 type Config=NonNullable<ReturnType<typeof getRecruitmentConfig>>;
@@ -23,11 +23,12 @@ const terminalSubmission=["hired","rejected","withdrawn"];
 const activeRequirement=(row:{status:string;filledCount:number;openings:number})=>row.status==="active"&&row.filledCount<row.openings;
 const introductionActions=new Set<Command["action"]>(["approve_introduction","record_introduction","schedule_interview"]);
 const validCandidate=(row:{status:string})=>row.status==="active";
-async function interviews(data:Data,submissionId:string){
+async function interviews(data:Data,s:Awaited<ReturnType<Data["submission"]>>){
+  const submissionId=s.row.$id;
   const result=await data.db.tables.listRows({databaseId:data.db.databaseId,tableId:"interviews",queries:[Query.equal("teamId",data.actor.teamId),Query.equal("submissionId",submissionId),Query.limit(50)],total:true,ttl:0,...data.params()});
   check(result.total===result.rows.length,"blocked");
   const rows=result.rows.map(row=>interviewRow.parse(row));
-  check(rows.every(row=>row.teamId===data.actor.teamId&&row.submissionId===submissionId));
+  check(rows.every(row=>row.teamId===data.actor.teamId&&row.submissionId===submissionId&&row.requirementId===s.requirement.$id&&row.ownerId===s.row.ownerId));
   return rows;
 }
 async function ensureNoOpenFollowups(data:Data,id:string){
@@ -119,8 +120,8 @@ export async function applyCommand(data:Data,command:Command,config:Config,eligi
         check(activeRequirement(s.requirement)&&s.org.legitimacyStatus==="approved"&&validCandidate(s.candidate),"blocked");
         if(command.target==="screened")check(command.screening,"invalid");
         if(["offer","hired"].includes(command.target)){
-          check(config.introductionEnabled,"blocked");await data.activeShare(s,now,true);
-          const list=await interviews(data,id);
+          check(config.introductionEnabled,"blocked");await data.activeShare(s,now,true,config.AEC_INTRODUCTION_NOTICE_VERSION);
+          const list=await interviews(data,s);
           check(list.some(i=>i.status==="completed")&&!list.some(i=>i.status==="scheduled"),"blocked");
         }
       }
@@ -144,18 +145,16 @@ export async function applyCommand(data:Data,command:Command,config:Config,eligi
     case "record_introduction":{
       const s=await data.submission(id);version(s.row,revision);
       check(s.row.stage==="shortlisted"&&activeRequirement(s.requirement)&&s.org.legitimacyStatus==="approved"&&validCandidate(s.candidate),"blocked");
-      const share=await data.activeShare(s,now);
+      const share=await data.activeShare(s,now,false,config.AEC_INTRODUCTION_NOTICE_VERSION);
       check(share.revision<2147483647,"conflict");
       await data.patch("profile_shares",share.$id,{status:"shared",sharedAt:date,disclosureRef:command.reference,revision:share.revision+1});
       await data.patch("candidate_submissions",id,{stage:"introduced",introducedAt:date,revision:next});
       return change("candidate_submission",id,s.row.stage,"introduced");
     }
     case "revoke_introduction":{
-      const s=await data.submission(id);version(s.row,revision);
-      check(!["hired","rejected","withdrawn"].includes(s.row.stage),"invalid");
-      const share=await data.share(s);
-      check(share.status!=="revoked"&&share.revision<2147483647,"invalid");
-      await data.create("consent_records",stableRowId("withdrawal:"+share.consentRecordId),{teamId:actor.teamId,subjectType:"professional",subjectId:s.candidate.$id,purpose:"employer_introduction",scopeRef:s.requirement.$id,policyVersion:share.policyVersion,status:"withdrawn",withdrawnAt:date,eventOf:share.consentRecordId,source:"staff_verified_request",recordedBy:actor.userId,verificationRef:id,reasonCode:"verified_specific_withdrawal"});
+      const {row,share}=await data.withdrawableIntroduction(id);version(row,revision);
+      check(share.revision<2147483647,"conflict");
+      await data.create("consent_records",stableRowId("withdrawal:"+share.consentRecordId),{teamId:actor.teamId,subjectType:"professional",subjectId:row.professionalId,purpose:"employer_introduction",scopeRef:row.requirementId,policyVersion:share.policyVersion,status:"withdrawn",withdrawnAt:date,eventOf:share.consentRecordId,source:"staff_verified_request",recordedBy:actor.userId,verificationRef:id,reasonCode:"verified_specific_withdrawal"});
       await data.patch("profile_shares",share.$id,{status:"revoked",revokedAt:date,revision:share.revision+1});
       await data.patch("candidate_submissions",id,{revision:next});
       return change("candidate_submission",id,share.status,"introduction_revoked",command.reference);
@@ -163,8 +162,8 @@ export async function applyCommand(data:Data,command:Command,config:Config,eligi
     case "schedule_interview":{
       const s=await data.submission(id);version(s.row,revision);
       check(["introduced","interviewing"].includes(s.row.stage)&&activeRequirement(s.requirement)&&s.org.legitimacyStatus==="approved"&&validCandidate(s.candidate)&&validFuture(command.scheduledAt,now,180),"blocked");
-      await data.activeShare(s,now,true);
-      const list=await interviews(data,id);
+      await data.activeShare(s,now,true,config.AEC_INTRODUCTION_NOTICE_VERSION);
+      const list=await interviews(data,s);
       check(!list.some(i=>i.status==="scheduled"),"conflict");
       const interview=stableRowId("interview:"+actor.teamId+":"+command.op);
       await data.create("interviews",interview,{teamId:actor.teamId,ownerId:s.row.ownerId,submissionId:id,requirementId:s.requirement.$id,scheduledAt:canonicalDate(command.scheduledAt),format:command.format,reference:command.reference,status:"scheduled",revision:1});
@@ -176,7 +175,7 @@ export async function applyCommand(data:Data,command:Command,config:Config,eligi
       check(row.status==="scheduled","invalid");
       if(command.target==="completed"){
         check(config.introductionEnabled&&s.row.stage==="interviewing"&&activeRequirement(s.requirement)&&validCandidate(s.candidate)&&Date.parse(row.scheduledAt)<=now,"blocked");
-        await data.activeShare(s,now,true);
+        await data.activeShare(s,now,true,config.AEC_INTRODUCTION_NOTICE_VERSION);
       }
       await data.patch("interviews",id,{status:command.target,outcome:command.reason,revision:next});
       return change("interview",id,row.status,command.target,command.reason);
@@ -223,6 +222,7 @@ export async function executeCommand(db:DB,actor:StaffIdentity,config:Config,com
     let attempted=false;
     try{
       const data=new Data(db,actor,tx),event=await applyCommand(data,command,config,eligible,now);
+      await data.fenceReads();
       const date=new Date(now).toISOString();
       await data.create("recruitment_events",eventId,{teamId:actor.teamId,actorId:actor.userId,action:command.action,operationKey:command.op,fingerprint:digest,occurredAt:date,...event});
       await data.create("audit_logs",stableRowId("recruitment-audit:"+eventId),{actorType:"staff",actorId:actor.userId,action:"recruitment."+command.action,resourceType:event.entityType,resourceId:event.entityId,outcome:"allowed",correlationId:randomUUID(),occurredAt:date});
@@ -241,7 +241,7 @@ export async function executeCommand(db:DB,actor:StaffIdentity,config:Config,com
   }catch{return {kind:"unconfirmed"};}
 }
 export async function runCommand(command:Command){
-  const ctx=await recruitmentActor();
+  const ctx=command.action==="revoke_introduction"?await introductionWithdrawalActor():await recruitmentActor();
   if(!ctx)return {kind:"denied"} as const;
   try{
     const eligible=["assign_lead","assign_candidate","convert_lead"].includes(command.action)?await eligibleMemberIds(ctx.actor,ctx.config):[];

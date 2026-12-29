@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { appwriteRuntimeConfig, baseUrl } from "./appwrite-env";
+import { appwriteRuntimeConfig, baseUrl, getAuthConfig } from "./appwrite-env";
 
 /**
  * Explicit release gates. These are operator attestations, not a substitute
@@ -23,11 +23,11 @@ export const intakeConfig = appwriteRuntimeConfig.extend({
 export type IntakeConfig=z.infer<typeof intakeConfig>;
 export function getIntakeConfig(env:Record<string,string|undefined>):IntakeConfig|null{
   const parsed=intakeConfig.safeParse(env);
-  if(!parsed.success)return null;
+  if(!parsed.success||!getAuthConfig(env))return null;
   const config=parsed.data;
   if(env.VERCEL==="1" && new URL(config.APP_BASE_URL).protocol!=="https:")return null;
   // Do not use publicly known vendor test credentials on a deployed site.
   if(env.VERCEL==="1" && (/^[123]x0{18,}/.test(config.TURNSTILE_SITE_KEY)||/^[123]x0{18,}/.test(config.TURNSTILE_SECRET_KEY)))return null;
-  if(config.AEC_INTAKE_HMAC_SECRET===env.APPWRITE_LOGIN_RATE_SECRET || config.AEC_INTAKE_HMAC_SECRET===config.APPWRITE_RUNTIME_API_KEY)return null;
+  if(config.AEC_INTAKE_HMAC_SECRET===env.APPWRITE_LOGIN_RATE_SECRET || [config.APPWRITE_RUNTIME_API_KEY,env.APPWRITE_AUTH_API_KEY,env.APPWRITE_PROVISIONING_API_KEY,env.APPWRITE_NOTIFICATION_API_KEY,env.APPWRITE_EVIDENCE_FILES_API_KEY,env.APPWRITE_EVIDENCE_SCANNER_API_KEY,env.APPWRITE_JOB_EXPIRY_API_KEY,config.TURNSTILE_SECRET_KEY].includes(config.AEC_INTAKE_HMAC_SECRET))return null;
   return config;
 }

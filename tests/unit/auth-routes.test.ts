@@ -26,14 +26,14 @@ beforeEach(()=>{
   vi.resetAllMocks();
   for(const [key,value] of Object.entries(env))vi.stubEnv(key,value);
   mocks.allowLogin.mockResolvedValue(true);
-  mocks.createSession.mockResolvedValue({secret:"synthetic-session",expire:new Date(Date.now()+3600000).toISOString()});
+  mocks.createSession.mockResolvedValue({secret:"synthetic-session",$createdAt:new Date(Date.now()-1000).toISOString(),expire:new Date(Date.now()+3600000).toISOString()});
   mocks.resolveStaff.mockResolvedValue(actor);
   mocks.audit.mockResolvedValue(undefined);
   mocks.revokeSession.mockResolvedValue(undefined);
   mocks.listFactors.mockResolvedValue({totp:true,recoveryCode:true,email:false,phone:false});
   mocks.createChallenge.mockResolvedValue({$id:"challenge-id"});
   mocks.updateChallenge.mockResolvedValue({});
-  mocks.getSession.mockResolvedValue({expire:new Date(Date.now()+3600000).toISOString()});
+  mocks.getSession.mockResolvedValue({$createdAt:new Date(Date.now()-1000).toISOString(),expire:new Date(Date.now()+3600000).toISOString()});
 });
 afterEach(()=>vi.unstubAllEnvs());
 describe("actual SSR login handler, mocked provider only",()=>{
@@ -109,4 +109,22 @@ describe("MFA and logout handlers",()=>{
     expect(failed.headers.get("location")).toContain("logout-local");
     expect(failed.cookies.get("__Host-aec_staff")?.maxAge).toBe(0);
   });
+});
+
+it("refuses production auth when MFA is not enforced, and compressed auth forms",async()=>{
+  vi.stubEnv("VERCEL","1");vi.stubEnv("VERCEL_ENV","production");
+  expect((await login(request("/api/v1/auth/login"))).status).toBe(503);
+  vi.stubEnv("VERCEL","0");vi.stubEnv("VERCEL_ENV","");vi.stubEnv("NODE_ENV","production");
+  expect((await login(request("/api/v1/auth/login"))).status).toBe(503);
+  vi.stubEnv("APPWRITE_REQUIRE_MFA","true");
+  const req=new NextRequest(origin+"/api/v1/auth/login",{method:"POST",headers:{origin,"content-type":"application/x-www-form-urlencoded","content-encoding":"gzip"},body});
+  expect((await login(req)).headers.get("location")).toContain("notice=invalid");
+  expect(mocks.createSession).not.toHaveBeenCalled();
+});
+
+
+it("denies duplicate MFA parameters before creating provider challenge",async()=>{
+  const res=await mfa(request("/api/v1/auth/mfa","step=start&factor=totp&factor=recoverycode",origin,"__Host-aec_mfa=synthetic-session"));
+  expect(res.headers.get("location")).toContain("notice=failed");
+  expect(mocks.createChallenge).not.toHaveBeenCalled();
 });

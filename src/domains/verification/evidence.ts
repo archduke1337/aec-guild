@@ -12,7 +12,7 @@ export function scanDigest(row:EvidenceDocument,secret:string){
   return createHmac("sha256",secret).update(JSON.stringify([row.$id,row.teamId,row.checkId,row.bucketId,row.fileId,row.sha256,row.sizeBytes,row.scanStatus,row.scanAt?new Date(row.scanAt).toISOString():null])).digest("hex");
 }
 export function isClean(row:EvidenceDocument,secret:string){
-  if(row.scanStatus!=="clean"||row.deletedAt||!row.scanAt||!row.scanAttestation)return false;
+  if(row.scanStatus!=="clean"||row.deletedAt||!row.scanAt||!row.scanAttestation||!Number.isFinite(Date.parse(row.uploadedAt))||!Number.isFinite(Date.parse(row.scanAt))||Date.parse(row.scanAt)<Date.parse(row.uploadedAt)||Date.parse(row.scanAt)>Date.now())return false;
   const actual=Buffer.from(row.scanAttestation,"hex"),expected=Buffer.from(scanDigest(row,secret),"hex");
   return actual.length===expected.length&&timingSafeEqual(actual,expected);
 }

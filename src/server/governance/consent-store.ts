@@ -4,7 +4,7 @@ import { createRuntimeClient } from "@/server/appwrite/clients";
 import { consentRow,currentGrant,type ConsentScope,type ConsentSubject,type ConsentPurpose } from "@/domains/governance/consent";
 
 export type DataAccess={tables:TablesDB;databaseId:string};
-const fields=["$id","teamId","subjectType","subjectId","purpose","policyVersion","status","grantedAt","withdrawnAt","eventOf","verificationRef","recordedBy","reasonCode"];
+const fields=["$id","teamId","subjectType","subjectId","scopeRef","purpose","policyVersion","status","grantedAt","withdrawnAt","eventOf","verificationRef","recordedBy","reasonCode"];
 /** Never infer consent from a missing, truncated, malformed or stale ledger. */
 export async function readGrant(db:DataAccess,scope:ConsentScope,transactionId?:string){
   const result=await db.tables.listRows({databaseId:db.databaseId,tableId:"consent_records",queries:[

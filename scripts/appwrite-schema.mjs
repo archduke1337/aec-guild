@@ -6,8 +6,9 @@ const deltaManifest = JSON.parse(await readFile(new URL("../appwrite/schema/002-
 const phaseThreeManifest=JSON.parse(await readFile(new URL("../appwrite/schema/003-phase-three.json",import.meta.url),"utf8"));
 const phaseFourManifest=JSON.parse(await readFile(new URL("../appwrite/schema/004-phase-four.json",import.meta.url),"utf8"));
 const phaseFiveManifest=JSON.parse(await readFile(new URL("../appwrite/schema/005-phase-five.json",import.meta.url),"utf8"));
+const phaseSixManifest=JSON.parse(await readFile(new URL("../appwrite/schema/006-phase-six.json",import.meta.url),"utf8"));
 export function mergeManifest(base, delta) {
-  if (delta.version!==base.version+1 || ![2,3,4,5].includes(delta.version)) throw new Error("Unexpected migration versions");
+  if (delta.version!==base.version+1 || ![2,3,4,5,6].includes(delta.version)) throw new Error("Unexpected migration versions");
   const result=structuredClone(base);
   for(const update of delta.tables) {
     const table=result.tables.find(item=>item.id===update.id);
@@ -26,7 +27,7 @@ export function mergeManifest(base, delta) {
   }
   return {...result,version:delta.version};
 }
-export const manifest=mergeManifest(mergeManifest(mergeManifest(mergeManifest(baseManifest,deltaManifest),phaseThreeManifest),phaseFourManifest),phaseFiveManifest);
+export const manifest=mergeManifest(mergeManifest(mergeManifest(mergeManifest(mergeManifest(baseManifest,deltaManifest),phaseThreeManifest),phaseFourManifest),phaseFiveManifest),phaseSixManifest);
 const isId = value => typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,35}$/.test(value);
 export const notFound = error => error?.code === 404;
 export async function find(fn) {
@@ -36,13 +37,14 @@ export function provisionClient(env) {
   const endpoint = new URL(env.APPWRITE_ENDPOINT ?? "");
   if (endpoint.protocol !== "https:" || !endpoint.pathname.replace(/\/$/, "").endsWith("/v1") || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) throw new Error("Invalid endpoint");
   if (!isId(env.APPWRITE_PROJECT_ID) || !isId(env.APPWRITE_DATABASE_ID) || !env.APPWRITE_PROVISIONING_API_KEY) throw new Error("Missing or invalid provisioning configuration");
-  const client = new Client().setEndpoint(endpoint.href).setProject(env.APPWRITE_PROJECT_ID).setKey(env.APPWRITE_PROVISIONING_API_KEY);
+  if([env.APPWRITE_RUNTIME_API_KEY,env.APPWRITE_AUTH_API_KEY,env.APPWRITE_NOTIFICATION_API_KEY,env.APPWRITE_EVIDENCE_FILES_API_KEY,env.APPWRITE_EVIDENCE_SCANNER_API_KEY,env.APPWRITE_JOB_EXPIRY_API_KEY].includes(env.APPWRITE_PROVISIONING_API_KEY))throw new Error("Provisioning key must be separate");
+  const client = new Client().setEndpoint(endpoint.href.replace(/\/$/,"")).setProject(env.APPWRITE_PROJECT_ID).setKey(env.APPWRITE_PROVISIONING_API_KEY);
   return {client, tables:new TablesDB(client), databaseId:env.APPWRITE_DATABASE_ID};
 }
 
 export function validateManifest(schema) {
   const tableIds = new Set();
-  if (![1,2,3,4,5].includes(schema.version) || !Array.isArray(schema.tables) || !schema.tables.length) throw new Error("Invalid schema manifest");
+  if (![1,2,3,4,5,6].includes(schema.version) || !Array.isArray(schema.tables) || !schema.tables.length) throw new Error("Invalid schema manifest");
   for (const table of schema.tables) {
     if (!isId(table.id) || tableIds.has(table.id)) throw new Error("Duplicate/invalid table");
     tableIds.add(table.id);
@@ -99,6 +101,7 @@ async function createColumn(tables, databaseId, tableId, field) {
 export async function migrate({tables,databaseId}, {apply=false}={}) {
   validateManifest(manifest);
   const db = await find(() => tables.get({databaseId}));
+  if(db&&(db.$id!==databaseId||db.enabled!==true))throw new Error("Database ID or enabled state drift");
   if (!db && apply) await tables.create({databaseId,name:"AEC Guild",enabled:true});
   if (!db && !apply) return {missingDatabase:true,tables:manifest.tables.map(table=>table.id)};
   let changes=0;

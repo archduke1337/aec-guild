@@ -1,6 +1,7 @@
 import "server-only";
 import { Query } from "node-appwrite";
 import { createRuntimeClient, createSessionClient } from "@/server/appwrite/clients";
+import { providerSessionExpiry } from "./cookie";
 import { getAuthConfig } from "@/config/appwrite-env";
 import { establishIdentity, type StaffIdentity } from "@/domains/identity/staff";
 
@@ -17,13 +18,14 @@ export async function resolveStaff(secret: string, teamId: string): Promise<Staf
   try {
     const user = await account.get();
     if (!user.status || !user.emailVerification) return null;
+    const session=await account.getSession({sessionId:"current"});
+    if(session.userId!==user.$id||!providerSessionExpiry(session))return null;
     if(getAuthConfig(process.env)?.APPWRITE_REQUIRE_MFA==="true"){
-      const session=await account.getSession({sessionId:"current"});
       // Do not infer MFA from a client flag or account enrollment alone.
-      if(!session.factors?.some(factor=>["totp","recoverycode","recoveryCode"].includes(factor)) || !Number.isFinite(Date.parse(session.mfaUpdatedAt)))return null;
+      if(!session.factors?.some(factor=>["totp","recoverycode","recoveryCode"].includes(factor)) || !Number.isFinite(Date.parse(session.mfaUpdatedAt))||Date.parse(session.mfaUpdatedAt)<Date.parse(session.$createdAt)||Date.parse(session.mfaUpdatedAt)>Date.now())return null;
     }
-    const memberships = await teams.listMemberships({teamId, queries:[Query.equal("userId",user.$id), Query.limit(2)]});
-    if (!memberships.memberships.some(member => member.userId === user.$id && member.teamId === teamId && member.confirm)) return null;
+    const memberships = await teams.listMemberships({teamId, queries:[Query.equal("userId",user.$id), Query.limit(2)],total:true});
+    if (memberships.total!==memberships.memberships.length||memberships.memberships.length!==1||!memberships.memberships.some(member => member.userId === user.$id && member.teamId === teamId && member.confirm)) return null;
     const {tables,databaseId} = createRuntimeClient();
     // The auth UID is also the row ID. No lookup based on unverified email.
     let profile;

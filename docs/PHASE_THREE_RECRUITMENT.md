@@ -136,11 +136,14 @@ confirms the actual outside disclosure by approved process, then records it.
 Do not interpret a checkbox alone as evidence. No actual employer disclosure
 must take place before the approved consent/identity process is verified. A
 verified scoped withdrawal appends separate ledger event and revokes share;
-global processing withdrawal blocks all related views/actions. Expired or
+global processing withdrawal blocks normal related views/actions. Phase 6 adds a
+manager-only minimal metadata queue for independently verified introduction
+withdrawal even after expiry, terminal stages or processing suspension. Expired or
 revoked/ambiguous grants block progression. Existing external copies cannot
 be recalled; use approved off-platform handling and revocation notification
-process. New read/action checks deny after revocation; an in-flight transaction
-may race a withdrawal, and no automatic external disclosure is performed.
+process. New read/action checks deny after revocation; Phase 6 stages revision fences
+on the parent consent and mandate dependencies. Verify actual transaction
+conflict semantics in staging. No automatic external disclosure is performed.
 
 Interview event records actual confirmed external arrangements, date/time in
 IST (stored UTC ISO), format and non-PII reference. One open scheduled interview

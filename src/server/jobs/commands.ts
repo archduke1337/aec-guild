@@ -52,6 +52,9 @@ export async function applyJobCommand(data:JobData,actor:StaffIdentity,config:Jo
     if(c.action==="review_application"){
       check(["received","reviewed"].includes(a.status)&&a.status!==c.target,"invalid");
       if(c.target==="withdrawn")check(actor.roles.includes("manager")&&c.attested===true,"denied");
+      const v=s.candidate.revision??1;check(v<2147483647,"conflict");
+      await data.patch("professionals",s.candidate.$id,{revision:v+1});
+      await lockParent(data,s.parent);
       await data.patch("job_applications",id,{status:c.target,revision:next,reviewedBy:actor.userId,reviewedAt:date,reviewReason:c.reason});
       return event("job_application",id,c.target,a.status,c.reason);
     }
@@ -64,7 +67,9 @@ export async function applyJobCommand(data:JobData,actor:StaffIdentity,config:Jo
     if(exists){
       const existing=await new Data(data.db,actor,data.tx).submission(submissionId);
       check(existing.row.professionalId===s.candidate.$id&&existing.row.requirementId===s.job.requirementId&&!["hired","rejected","withdrawn"].includes(existing.row.stage),"blocked");
-      // Link existing nonterminal submission without overwriting stage or ownership.
+      // Fence concurrent withdrawal or stage transition of an existing submission.
+      check(existing.row.revision<2147483647,"conflict");
+      await data.patch("candidate_submissions",submissionId,{revision:existing.row.revision+1});
     }else await data.create("candidate_submissions",submissionId,{teamId:actor.teamId,ownerId:s.job.ownerId,requirementId:s.job.requirementId,professionalId:s.candidate.$id,stage:"sourced",revision:1});
     await lockParent(data,s.parent);
     await data.patch("professionals",s.candidate.$id,{revision:c.candidateRevision+1});
@@ -75,15 +80,15 @@ export async function applyJobCommand(data:JobData,actor:StaffIdentity,config:Jo
   switch(c.action){
     case "edit_job":
       requirePermission(actor,"job.draft",job);check(job.status==="draft","invalid");data.assertActive(parent);
-      await data.patch("jobs",id,{...content(c,now),revision:next,...clearance});
+      await data.patch("jobs",id,{...content(c,now),revision:next,...clearance});await lockParent(data,parent);
       return event("job",id,"draft","draft");
     case "request_review":
       requirePermission(actor,"job.draft",job);check(job.status==="draft"&&Date.parse(job.expiresAt)>now,"invalid");data.assertActive(parent);
-      await data.patch("jobs",id,{status:"review_requested",revision:next});
+      await data.patch("jobs",id,{status:"review_requested",revision:next});await lockParent(data,parent);
       return event("job",id,"review_requested","draft");
     case "approve_job":
       requirePermission(actor,"job.approve",job);check(job.status==="review_requested"&&Date.parse(job.expiresAt)>now,"invalid");data.assertActive(parent);
-      await data.patch("jobs",id,{status:"approved",revision:next,approvedBy:actor.userId,approvedAt:date,approvalDigest:approvalDigest({...job,approvedBy:actor.userId,approvedAt:date},config.AEC_JOB_HMAC_SECRET)});
+      await data.patch("jobs",id,{status:"approved",revision:next,approvedBy:actor.userId,approvedAt:date,approvalDigest:approvalDigest({...job,approvedBy:actor.userId,approvedAt:date},config.AEC_JOB_HMAC_SECRET)});await lockParent(data,parent);
       return event("job",id,"approved",job.status);
     case "return_draft":
       requirePermission(actor,"job.approve",job);check(["approved","review_requested"].includes(job.status),"invalid");

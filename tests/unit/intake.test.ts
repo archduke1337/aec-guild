@@ -112,11 +112,12 @@ describe("atomic idempotent ingestion (provider simulated)",()=>{
 });
 describe("release gates and request bounds",()=>{
   it("requires all approvals and isolated secret, HTTPS on Vercel",()=>{
-    const env={APPWRITE_ENDPOINT:"https://appwrite.example.invalid/v1",APPWRITE_PROJECT_ID:"dev",APPWRITE_DATABASE_ID:"db",APPWRITE_STAFF_TEAM_ID:"team",APPWRITE_RUNTIME_API_KEY:"synthetic-runtime",APP_BASE_URL:"https://guild.example.invalid",AEC_INTAKE_ENABLED:"true",AEC_INTAKE_STAGING_VERIFIED:"true",AEC_CONSENT_APPROVED:"true",AEC_OUTBOX_VERIFIED:"true",AEC_CONSENT_POLICY_VERSION:"v1",AEC_CONSENT_POLICY_URL:"https://guild.example.invalid/privacy",AEC_INTAKE_HMAC_SECRET:secret,TURNSTILE_SITE_KEY:"synthetic-site",TURNSTILE_SECRET_KEY:"synthetic-key"};
+    const env={APPWRITE_ENDPOINT:"https://appwrite.example.invalid/v1",APPWRITE_PROJECT_ID:"dev",APPWRITE_DATABASE_ID:"db",APPWRITE_STAFF_TEAM_ID:"team",APPWRITE_RUNTIME_API_KEY:"synthetic-runtime",APPWRITE_AUTH_ENABLED:"true",APPWRITE_AUTH_API_KEY:"synthetic-auth",APPWRITE_LOGIN_RATE_SECRET:"l".repeat(32),APP_BASE_URL:"https://guild.example.invalid",AEC_INTAKE_ENABLED:"true",AEC_INTAKE_STAGING_VERIFIED:"true",AEC_CONSENT_APPROVED:"true",AEC_OUTBOX_VERIFIED:"true",AEC_CONSENT_POLICY_VERSION:"v1",AEC_CONSENT_POLICY_URL:"https://guild.example.invalid/privacy",AEC_INTAKE_HMAC_SECRET:secret,TURNSTILE_SITE_KEY:"synthetic-site",TURNSTILE_SECRET_KEY:"synthetic-key"};
     expect(getIntakeConfig(env)).not.toBeNull();
     expect(getIntakeConfig({...env,AEC_CONSENT_APPROVED:"false"})).toBeNull();
     expect(getIntakeConfig({...env,AEC_OUTBOX_VERIFIED:"false"})).toBeNull();
     expect(getIntakeConfig({...env,APPWRITE_LOGIN_RATE_SECRET:secret})).toBeNull();
+    expect(getIntakeConfig({...env,APPWRITE_AUTH_ENABLED:"false"})).toBeNull();
     expect(getIntakeConfig({...env,APP_BASE_URL:"http://localhost:3000",VERCEL:"1"})).toBeNull();
   });
   it("rejects oversized actual bytes and non-JSON",async()=>{

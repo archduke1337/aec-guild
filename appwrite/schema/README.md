@@ -1,4 +1,4 @@
-# Appwrite schema — migrations 001–005 (Phase 5)
+# Appwrite schema — migrations 001–006 (Phase 6)
 
 `001-phase-one.json` is the executable, versioned Release-A schema. Fifteen tables
 are defined, with required/bounded typed fields and query indexes.
@@ -10,7 +10,8 @@ and consent.
 `004-phase-four.json` adds job approval, expiry, revision and application review
 fields and query indexes to two existing tables.
 `005-phase-five.json` adds one private verification_checks table and
-optional document workflow columns/indexes. All five manifests are merged by the application migration script; no Appwrite
+optional document workflow columns/indexes.
+`006-phase-six.json` adds the team/status privacy withdrawal index. All six manifests are merged by the application migration script; no Appwrite
 server installation or upgrade. Additional
 recruitment, organizations, commercial and verification tables/fields are deferred
 to their workflow migrations (see `docs/MASTER_PLAN.md` §5). Public forms remain gated until staging verification and approval.

@@ -1,4 +1,4 @@
-# Implementation status — Phase 5 (v0.6.0)
+# Implementation status — Phase 6 (v0.7.0)
 
 ## Implemented in source
 - Phase 0 public site, offline-only PWA; Phase 1 staff SSR auth, MFA/recovery,
@@ -111,3 +111,37 @@ readiness claim. See PHASE_TWO_INTAKE.md and PHASE_THREE_RECRUITMENT.md.
 - Phase 3 terminal introduction withdrawal remains an inherited privacy
   blocker; verification-specific withdrawal is supported even after a check
   ends. See the Phase Five runbook for staging and release limitations.
+
+
+## Phase 6 source remediation (29 December 2026)
+- Security and integration review register: [Phase Six](PHASE_SIX_SECURITY_AUDIT.md).
+- Terminal, expired and general-withdrawn employer-specific introduction
+  consent now has a manager-only purpose-limited withdrawal route and queue;
+  still usable when recruitment processing is suspended with valid auth/schema.
+  Normal access stays denied; no change to hiring history or external disclosure.
+- Revision fences protect dependent ATS/job state and consent against modeled
+  concurrent operations. Server-enforced session age/UID/MFA and strict forms,
+  staff-auth prerequisite for intake, restricted CSP, evidence checks, outbox
+  policy, offline cache namespace and staging permission smoke improved.
+- Schema v6 is additive: 23 private tables, one new team/status index.
+  No live migration. Dependency advisory and schema plan CI gates added.
+- Actual Appwrite integration, MFA enrollment/provider behavior, scanner,
+  delivery, physical PWA, performance/accessibility acceptance and Vercel
+  deployment remain pending. All live flags still opt-in/default closed.
+
+## Phase 6 local verification (29 December 2026)
+- Final `pnpm check` passed: ESLint, TypeScript, Vitest **126 passed**
+  (19 files), and production Next.js build.
+- Playwright **36 passed** across desktop/mobile Chromium: 18 foundation/PWA,
+  4 intake, 6 recruitment, 4 jobs and 4 verification. This full run preceded
+  final endpoint canonicalization and production MFA config hardening.
+  The final production build then passed all 6 recruitment checks again using
+  the trailing-slash Appwrite endpoint fixture. The first browser launch lacked
+  an executable; a temporary test-only Chromium binary resolved it without
+  changing project dependencies.
+- Full and production-only dependency advisory checks both passed with
+  zero reported advisories at the time of the scan.
+- Offline schema v6 plan passed (23 private tables); script syntax and missing
+  config denial for strict verification and worker apply passed. No live schema,
+  Appwrite session, provider messaging, scanner or external data were exercised.
+- See the Phase Six audit register for remaining deployment acceptance gates.

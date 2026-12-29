@@ -9,7 +9,11 @@ try {
     const apply=process.argv.includes("--apply");
     if (apply && !process.argv.includes("--confirm-project="+process.env.APPWRITE_PROJECT_ID)) throw new Error("Apply requires --confirm-project=<exact Appwrite project ID>");
     const config=provisionClient(process.env);
-    console.log(JSON.stringify(await migrate(config,{apply})));
+    const verify=process.argv.includes("--verify");
+    if(verify&&(apply||process.env.APPWRITE_TEST_PROJECT_ID!==process.env.APPWRITE_PROJECT_ID||!process.argv.includes("--confirm-project="+process.env.APPWRITE_PROJECT_ID)))throw new Error("Verify requires isolated staging project confirmation and is read-only");
+    const result=await migrate(config,{apply});
+    console.log(JSON.stringify(result));
+    if(verify&&(result.missingDatabase||result.changes!==0))throw new Error("Schema is incomplete");
     if (!apply) console.log("Read-only check; no changes applied.");
   }
 } catch (error) {

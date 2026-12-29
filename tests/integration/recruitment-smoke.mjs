@@ -9,7 +9,7 @@ if(required.some(k=>!e[k])||e.APPWRITE_TEST_PROJECT_ID!==e.APPWRITE_PROJECT_ID||
 }
 const endpoint=new URL(e.APPWRITE_ENDPOINT);
 if(endpoint.protocol!=="https:"||!endpoint.pathname.replace(/\/$/,"").endsWith("/v1")||endpoint.username||endpoint.password||endpoint.search||endpoint.hash)throw Error("Invalid endpoint");
-const tables=new TablesDB(new Client().setEndpoint(endpoint.href).setProject(e.APPWRITE_PROJECT_ID).setKey(e.APPWRITE_RUNTIME_API_KEY));
+const tables=new TablesDB(new Client().setEndpoint(endpoint.href.replace(/\/$/,"")).setProject(e.APPWRITE_PROJECT_ID).setKey(e.APPWRITE_RUNTIME_API_KEY));
 const databaseId=e.APPWRITE_DATABASE_ID,tableId="hiring_requirements",rowId=randomUUID(),base={databaseId,tableId,rowId};
 const txs=new Set();let attemptedCreate=false;
 try{
