@@ -14,6 +14,7 @@ export const intakeConfig = appwriteRuntimeConfig.extend({
   AEC_GUEST_EMAIL_VERIFIED:z.enum(["true","false"]).default("false"),
   AEC_CONSENT_POLICY_VERSION:z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/),
   AEC_CONSENT_POLICY_URL:z.url().refine(value=>{
+    if(!URL.canParse(value))return false;
     const url=new URL(value);return url.protocol==="https:"&&!url.username&&!url.password&& !url.search && !url.hash;
   }),
   AEC_INTAKE_HMAC_SECRET:z.string().min(32),
@@ -22,6 +23,7 @@ export const intakeConfig = appwriteRuntimeConfig.extend({
 });
 export type IntakeConfig=z.infer<typeof intakeConfig>;
 export function getIntakeConfig(env:Record<string,string|undefined>):IntakeConfig|null{
+  if(env.AEC_INTAKE_ENABLED!=="true")return null;
   const parsed=intakeConfig.safeParse(env);
   if(!parsed.success||!getAuthConfig(env))return null;
   const config=parsed.data;

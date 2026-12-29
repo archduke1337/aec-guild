@@ -16,6 +16,7 @@
     "test:e2e": "playwright test",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "appwrite:plan": "node scripts/migrate-appwrite.mjs --plan",
+    "appwrite:bootstrap": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.provision scripts/bootstrap-appwrite-project.mjs",
     "appwrite:migrate": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.provision scripts/migrate-appwrite.mjs",
     "appwrite:staff": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.provision scripts/sync-staff-profile.mjs",
     "test:integration": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.integration tests/integration/appwrite-smoke.mjs",

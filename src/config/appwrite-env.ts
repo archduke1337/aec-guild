@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 const endpoint = z.url().refine((value) => {
+  if (!URL.canParse(value)) return false;
   const url = new URL(value);
   return url.protocol === "https:" && url.pathname.replace(/\/$/, "").endsWith("/v1") && !url.username && !url.password && !url.search && !url.hash;
 }, "Use an HTTPS Appwrite /v1 endpoint").transform(value=>new URL(value).href.replace(/\/$/,""));
@@ -27,6 +28,7 @@ export function readRuntimeConfig(input: Record<string, string | undefined>) {
 }
 
 export const baseUrl = z.url().refine(value => {
+  if (!URL.canParse(value)) return false;
   const url = new URL(value);
   const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
   return (url.protocol === "https:" || (loopback && url.protocol === "http:")) &&
@@ -44,6 +46,7 @@ export const appwriteAuthConfig = appwriteRuntimeConfig.extend({
 
 /** Auth is opt-in; disabled or incomplete configuration never opens an auth path. */
 export function getAuthConfig(input: Record<string, string | undefined>) {
+  if(input.APPWRITE_AUTH_ENABLED!=="true")return null;
   const parsed = appwriteAuthConfig.safeParse(input);
   if(!parsed.success)return null;
   const c=parsed.data;

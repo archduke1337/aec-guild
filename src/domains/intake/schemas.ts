@@ -32,6 +32,7 @@ export const professionalIntake = z.strictObject({
   experienceMonths: z.number().int().min(0).max(600),
   availability: z.enum(["available_now", "notice_period", "exploring"]),
   portfolioUrl: z.url().max(2048).refine(value => {
+    if(!URL.canParse(value))return false;
     const parsed = new URL(value); return parsed.protocol === "https:" && !parsed.username && !parsed.password;
   }, "Use an HTTPS portfolio link").optional(),
 });
