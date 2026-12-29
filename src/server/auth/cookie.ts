@@ -1,5 +1,5 @@
 import { z } from "zod";
-export function authCookie(origin: string, kind:"staff"|"mfa"|"challenge"|"recovery"="staff") {
+export function authCookie(origin: string, kind:"staff"|"mfa"|"challenge"|"recovery"|"portal"="staff") {
   const secure = new URL(origin).protocol === "https:";
   return { name:secure ? "__Host-aec_"+kind : "aec_"+kind+"_dev", options:{ httpOnly:true, secure, sameSite:"strict" as const, path:"/" } };
 }

@@ -29,6 +29,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
           <nav aria-label="Main navigation" className="order-3 flex w-full flex-wrap gap-x-6 gap-y-2 text-sm text-[#465a52] md:order-none md:w-auto">
             {navigation.map((item) => <Link key={item.href} href={item.href} prefetch={item.href==="/jobs"?false:undefined} className="py-1 transition hover:text-[#192d29] hover:underline">{item.label}</Link>)}
           </nav>
+          <Link href="/portal/candidate/login" className="text-sm font-semibold underline">Sign in</Link>
           <Link href="/employers/hire" className={buttonVariants({ variant: "primary", size: "md" }) + " shrink-0 rounded-md bg-[#192d29] text-white"}>Hire talent</Link>
         </div>
       </header>
@@ -44,7 +45,9 @@ export function PublicShell({ children }: { children: ReactNode }) {
             <Link href="/how-it-works">How it works</Link>
             <Link href="/verification">Verification</Link>
             <Link href="/contact">Contact</Link>
-            <Link href="/workspace/login">Staff workspace</Link>
+            <Link href="/portal/candidate/login">Candidate sign in</Link>
+            <Link href="/portal/employer/login">Employer sign in</Link>
+            <Link href="/workspace/login">Admin & staff</Link>
             <InstallControl />
           </nav>
         </div>

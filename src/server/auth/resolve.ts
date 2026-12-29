@@ -17,7 +17,7 @@ export async function resolveStaff(secret: string, teamId: string): Promise<Staf
   const {account, teams} = createSessionClient(secret);
   try {
     const user = await account.get();
-    if (!user.status || !user.emailVerification) return null;
+    if (!user.status) return null;
     const session=await account.getSession({sessionId:"current"});
     if(session.userId!==user.$id||!providerSessionExpiry(session))return null;
     if(getAuthConfig(process.env)?.APPWRITE_REQUIRE_MFA==="true"){
@@ -31,6 +31,7 @@ export async function resolveStaff(secret: string, teamId: string): Promise<Staf
     let profile;
     try { profile = await tables.getRow({databaseId,tableId:"staff_profiles",rowId:user.$id}); }
     catch (error) { if (providerCode(error) === 404) return null; throw error; }
+    if(Array.isArray(profile.$permissions)&&profile.$permissions.length)return null;
     return establishIdentity(user,memberships.memberships,profile,teamId);
   } catch (error) {
     if (mfaRequired(error)) throw new MfaRequired();

@@ -15,7 +15,7 @@ test("manifest and offline fallback are reachable, preview stays noindex", async
   expect((await manifest.json()).display).toBe("standalone");
   expect((await request.get("/offline.html")).ok()).toBeTruthy();
   const health = await request.get("/api/health");
-  expect(await health.json()).toEqual({ status: "ok", slice: "phase-six", integrationReady: false });
+  expect(await health.json()).toEqual({ status: "ok", slice: "account-portals", integrationReady: false });
   const auth = await request.get("/workspace/login");
   expect(auth.headers()["x-robots-tag"]).toContain("noindex");
   expect(auth.headers()["cache-control"]).toContain("no-store");

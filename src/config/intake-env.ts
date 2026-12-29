@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { appwriteRuntimeConfig, baseUrl, getAuthConfig } from "./appwrite-env";
+import { appwriteRuntimeConfig, baseUrl, getAuthConfig, normalizeAppwriteEnv } from "./appwrite-env";
 
 /**
  * Explicit release gates. These are operator attestations, not a substitute
@@ -23,6 +23,7 @@ export const intakeConfig = appwriteRuntimeConfig.extend({
 });
 export type IntakeConfig=z.infer<typeof intakeConfig>;
 export function getIntakeConfig(env:Record<string,string|undefined>):IntakeConfig|null{
+  env=normalizeAppwriteEnv(env);
   if(env.AEC_INTAKE_ENABLED!=="true")return null;
   const parsed=intakeConfig.safeParse(env);
   if(!parsed.success||!getAuthConfig(env))return null;

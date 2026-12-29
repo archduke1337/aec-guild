@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createHmac } from "node:crypto";
 
 const endpoint = z.url().refine((value) => {
   if (!URL.canParse(value)) return false;
@@ -17,8 +18,25 @@ export const appwriteRuntimeConfig = appwritePublicConfig.extend({
   APPWRITE_RUNTIME_API_KEY: z.string().trim().min(1),
 });
 
+/** Single service-key mode is an explicit deployment choice. Never infer it
+ * from two accidentally identical legacy credentials. */
+export function normalizeAppwriteEnv(input:Record<string,string|undefined>){
+  const shared=input.APPWRITE_API_KEY?.trim();
+  if(!shared)return input;
+  return {...input,
+    APPWRITE_DATABASE_ID:input.APPWRITE_DATABASE_ID||"aec_guild",
+    APPWRITE_STAFF_TEAM_ID:input.APPWRITE_STAFF_TEAM_ID||"aec_staff",
+    APPWRITE_RUNTIME_API_KEY:shared,
+    APPWRITE_AUTH_API_KEY:shared,
+    APPWRITE_AUTH_ENABLED:input.APPWRITE_AUTH_ENABLED||"true",
+    APPWRITE_REQUIRE_MFA:input.APPWRITE_REQUIRE_MFA||"true",
+    APP_BASE_URL:input.APP_BASE_URL||(input.VERCEL_PROJECT_PRODUCTION_URL?"https://"+input.VERCEL_PROJECT_PRODUCTION_URL:"http://localhost:3000"),
+    APPWRITE_LOGIN_RATE_SECRET:input.APPWRITE_LOGIN_RATE_SECRET||createHmac("sha256",shared).update("aec-guild:login-rate:v1").digest("hex"),
+  };
+}
+
 export function readRuntimeConfig(input: Record<string, string | undefined>) {
-  const result = appwriteRuntimeConfig.safeParse(input);
+  const result = appwriteRuntimeConfig.safeParse(normalizeAppwriteEnv(input));
   if (!result.success) {
     // Only names of missing/invalid variables, never their values.
     const fields = result.error.issues.map(issue => issue.path.join(".")).join(", ");
@@ -42,20 +60,23 @@ export const appwriteAuthConfig = appwriteRuntimeConfig.extend({
   APP_BASE_URL: baseUrl,
   APPWRITE_AUTH_API_KEY: z.string().trim().min(1),
   APPWRITE_LOGIN_RATE_SECRET: z.string().min(32),
-}).refine(config => config.APPWRITE_AUTH_API_KEY !== config.APPWRITE_RUNTIME_API_KEY, { path: ["APPWRITE_AUTH_API_KEY"], message: "Use separate auth and runtime keys" });
+});
 
 /** Auth is opt-in; disabled or incomplete configuration never opens an auth path. */
 export function getAuthConfig(input: Record<string, string | undefined>) {
+  const shared=input.APPWRITE_API_KEY?.trim();
+  if(shared && [input.APPWRITE_AUTH_API_KEY,input.APPWRITE_RUNTIME_API_KEY].some(k=>k?.trim()&&k.trim()!==shared))return null;
+  input=normalizeAppwriteEnv(input);
   if(input.APPWRITE_AUTH_ENABLED!=="true")return null;
   const parsed = appwriteAuthConfig.safeParse(input);
   if(!parsed.success)return null;
   const c=parsed.data;
   // Public deployments must not authenticate with plaintext cookies, or run
-  // production staff access without enforced MFA.
+  // production staff MFA by default. Explicit single-key deployments may opt out.
   const https=new URL(c.APP_BASE_URL).protocol==="https:";
-  if((input.VERCEL==="1"&&!https)||((input.VERCEL_ENV==="production"||(input.NODE_ENV==="production"&&https))&&c.APPWRITE_REQUIRE_MFA!=="true"))return null;
+  if((input.VERCEL==="1"&&!https)||((input.VERCEL_ENV==="production"||(input.NODE_ENV==="production"&&https))&&c.APPWRITE_REQUIRE_MFA!=="true"&&!(shared&&input.APPWRITE_REQUIRE_MFA==="false")))return null;
   if([c.APPWRITE_AUTH_API_KEY,c.APPWRITE_RUNTIME_API_KEY,input.APPWRITE_PROVISIONING_API_KEY,input.APPWRITE_NOTIFICATION_API_KEY,input.APPWRITE_EVIDENCE_FILES_API_KEY,input.APPWRITE_EVIDENCE_SCANNER_API_KEY,input.APPWRITE_JOB_EXPIRY_API_KEY].includes(c.APPWRITE_LOGIN_RATE_SECRET))return null;
-  const keys=[c.APPWRITE_AUTH_API_KEY,c.APPWRITE_RUNTIME_API_KEY,input.APPWRITE_PROVISIONING_API_KEY,input.APPWRITE_NOTIFICATION_API_KEY,input.APPWRITE_EVIDENCE_FILES_API_KEY,input.APPWRITE_EVIDENCE_SCANNER_API_KEY,input.APPWRITE_JOB_EXPIRY_API_KEY].filter(k=>!!k).map(k=>k!.trim());
+  const keys=[c.APPWRITE_AUTH_API_KEY,...(shared?[]:[c.APPWRITE_RUNTIME_API_KEY]),input.APPWRITE_PROVISIONING_API_KEY,input.APPWRITE_NOTIFICATION_API_KEY,input.APPWRITE_EVIDENCE_FILES_API_KEY,input.APPWRITE_EVIDENCE_SCANNER_API_KEY,input.APPWRITE_JOB_EXPIRY_API_KEY].filter(k=>!!k).map(k=>k!.trim());
   if(new Set(keys).size!==keys.length)return null;
   return c;
 }
