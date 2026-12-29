@@ -1,6 +1,6 @@
 # AEC Guild
 
-Specialist AEC recruitment platform, built by Zocav. Phase 4 engineering increment, not production.
+Specialist AEC recruitment platform, built by Zocav. Phase 5 engineering increment, not production.
 
 ## Stack
 
@@ -73,3 +73,10 @@ default closed; see docs/STATUS.md for local versus actual backend verification.
 Review and publication are separate; guest applications require consent and
 independent release gates. Deadline enforced at read and commit preparation.
 Optional operator expiry reconciliation; no production migration or deployment.
+
+## Phase 5 verification and notifications
+
+[Verification architecture, evidence scanner and delivery runbook](docs/PHASE_FIVE_VERIFICATION.md).
+Independent check-level consent and review, optional private PDF quarantine,
+manager delivery monitoring and safe rescheduling. No automatic badge or live
+scanner/provider/deployment; closed by default until approved staging.

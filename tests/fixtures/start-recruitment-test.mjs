@@ -41,6 +41,24 @@ if(jobEnabled){
   put("intake_submissions","job-receipt",{teamId,kind:"professional",createdProfessionalId:candidate,linkedJobId:id,status:"pending_review"});
   put("job_applications",hash("application:job-receipt"),{teamId,jobId:id,professionalId:candidate,intakeSubmissionId:"job-receipt",ownerId,revision:1,status:"reviewed",appliedAt:earlier});
 }
+const verificationEnabled=process.env.AEC_TEST_VERIFICATION==="true";
+if(verificationEnabled){
+  for(const id of ["verifier","other-verifier"]){
+    put("staff_profiles",id,{teamId,authUserId:id,displayName:"Synthetic "+id,active:true,timezone:"Asia/Kolkata"});
+    members.push({$id:"membership-"+id,userId:id,teamId,roles:["verifier"],confirm:true});
+  }
+  const now=Date.now(),createdAt=new Date(now-3600000).toISOString(),expiresAt=new Date(now+86400000*10).toISOString();
+  const makeCheck=(id,type,status,doc=false)=>{
+    const consentRecordId=hash("verification-consent:"+id),evidenceDocumentId=hash("verification-document:"+id);
+    put("verification_checks",id,{teamId,professionalId:candidate,type,status,assignedVerifierId:"verifier",assignedBy:"manager",revision:2,consentRecordId,consentRef:"synthetic-consent-private",policyVersion:"test-v1",createdAt,expiresAt,...(status==="reviewing"?{startedAt:createdAt}:{}),...(doc?{evidenceDocumentId}:{})});
+    put("consent_records",consentRecordId,{teamId,subjectType:"professional",subjectId:candidate,purpose:"verification_processing",scopeRef:id,policyVersion:"test-v1",status:"granted",source:"test",grantedAt:createdAt,recordedBy:"manager"});
+    if(doc)put("documents",evidenceDocumentId,{teamId,ownerType:"verification_check",ownerId:id,checkId:id,bucketId:"test-evidence",fileId:evidenceDocumentId,classification:"restricted_verification",originalName:"evidence.pdf",mime:"application/pdf",sizeBytes:100,sha256:"a".repeat(64),scanStatus:"quarantined",uploadedAt:createdAt,uploadedBy:"verifier",revision:1});
+  };
+  makeCheck("reviewing-check","education","reviewing");
+  makeCheck("quarantined-check","employment","reviewing",true);
+  const receipt="synthetic-receipt",outboxId=hash(receipt+":staff");
+  put("notification_outbox",outboxId,{teamId,eventKey:"intake:"+receipt+":staff",channel:"staff_email",recipientRef:teamId,templateKey:"intake_received",payloadRef:receipt,status:"retry_wait",attempts:1,nextAttemptAt:expiresAt,providerMessageId:hash("aec-mail:"+outboxId),lastErrorCode:"NO_APPROVED_RECIPIENT"});
+}
 function filtered(values,url){
   let limit=25,offset=0;
   for(const [key,value] of url.searchParams.entries()){
@@ -60,7 +78,7 @@ const server=createServer({key:readFileSync(key),cert:readFileSync(cert)},async(
   const url=new URL(r.url,"https://127.0.0.1"),path=url.pathname;
   try{
     const session=r.headers["x-appwrite-session"],runtime=r.headers["x-appwrite-key"]==="synthetic-runtime-key";
-    const uid=session==="synthetic-manager-session"?"manager":session==="synthetic-recruiter-session"?"recruiter":jobEnabled&&session==="synthetic-publisher-session"?"publisher":null;
+    const uid=session==="synthetic-manager-session"?"manager":session==="synthetic-recruiter-session"?"recruiter":jobEnabled&&session==="synthetic-publisher-session"?"publisher":verificationEnabled&&session==="synthetic-verifier-session"?"verifier":verificationEnabled&&session==="synthetic-other-verifier-session"?"other-verifier":null;
     if(path==="/v1/account"&&uid)return json({$id:uid,status:true,emailVerification:true,name:uid});
     if(path==="/v1/teams/test-team/memberships"&&uid){const result=filtered(members,url);return json({total:result.total,memberships:result.items});}
     const m=path.match(/^\/v1\/tablesdb\/test-db\/tables\/([a-z_]+)\/rows(?:\/([a-zA-Z0-9._-]+))?$/);
@@ -73,7 +91,7 @@ const server=createServer({key:readFileSync(key),cert:readFileSync(cert)},async(
   }catch{return json({message:"Synthetic fixture parse failure",code:500},500);}
 });
 await new Promise(resolve=>server.listen(3333,"127.0.0.1",resolve));
-const child=spawn("pnpm",["start","--hostname","127.0.0.1","--port","3002"],{stdio:"inherit",env:{...process.env,NODE_EXTRA_CA_CERTS:cert,APPWRITE_ENDPOINT:"https://127.0.0.1:3333/v1",APPWRITE_PROJECT_ID:"synthetic-project",APPWRITE_DATABASE_ID:"test-db",APPWRITE_STAFF_TEAM_ID:teamId,APPWRITE_RUNTIME_API_KEY:"synthetic-runtime-key",APPWRITE_AUTH_API_KEY:"synthetic-auth-key",APPWRITE_AUTH_ENABLED:"true",APPWRITE_REQUIRE_MFA:"false",APPWRITE_RECOVERY_ENABLED:"false",APPWRITE_LOGIN_RATE_SECRET:"synthetic-login-secret-never-production",APP_BASE_URL:"http://127.0.0.1:3002",AEC_RECRUITMENT_ENABLED:"true",AEC_RECRUITMENT_STAGING_VERIFIED:"true",AEC_RECRUITMENT_HMAC_SECRET:"synthetic-recruitment-secret-never-production",AEC_INTRODUCTION_VERIFIED:"false",AEC_INTAKE_ENABLED:jobEnabled?"true":"false",VERCEL:"0",...(jobEnabled?{AEC_JOBS_ENABLED:"true",AEC_JOBS_STAGING_VERIFIED:"true",AEC_JOB_HMAC_SECRET:jobSecret,AEC_PUBLIC_JOBS_ENABLED:"true",AEC_JOB_APPLICATIONS_ENABLED:"true",AEC_INTAKE_STAGING_VERIFIED:"true",AEC_CONSENT_APPROVED:"true",AEC_OUTBOX_VERIFIED:"true",AEC_CONSENT_POLICY_VERSION:"test-v1",AEC_CONSENT_POLICY_URL:"https://example.invalid/privacy",AEC_INTAKE_HMAC_SECRET:"synthetic-intake-secret-never-production",TURNSTILE_SITE_KEY:"synthetic-site",TURNSTILE_SECRET_KEY:"synthetic-key"}:{})}});
+const child=spawn("pnpm",["start","--hostname","127.0.0.1","--port","3002"],{stdio:"inherit",env:{...process.env,NODE_EXTRA_CA_CERTS:cert,APPWRITE_ENDPOINT:"https://127.0.0.1:3333/v1",APPWRITE_PROJECT_ID:"synthetic-project",APPWRITE_DATABASE_ID:"test-db",APPWRITE_STAFF_TEAM_ID:teamId,APPWRITE_RUNTIME_API_KEY:"synthetic-runtime-key",APPWRITE_AUTH_API_KEY:"synthetic-auth-key",APPWRITE_AUTH_ENABLED:"true",APPWRITE_REQUIRE_MFA:"false",APPWRITE_RECOVERY_ENABLED:"false",APPWRITE_LOGIN_RATE_SECRET:"synthetic-login-secret-never-production",APP_BASE_URL:"http://127.0.0.1:3002",AEC_RECRUITMENT_ENABLED:"true",AEC_RECRUITMENT_STAGING_VERIFIED:"true",AEC_RECRUITMENT_HMAC_SECRET:"synthetic-recruitment-secret-never-production",AEC_INTRODUCTION_VERIFIED:"false",AEC_INTAKE_ENABLED:jobEnabled?"true":"false",VERCEL:"0",...(jobEnabled?{AEC_JOBS_ENABLED:"true",AEC_JOBS_STAGING_VERIFIED:"true",AEC_JOB_HMAC_SECRET:jobSecret,AEC_PUBLIC_JOBS_ENABLED:"true",AEC_JOB_APPLICATIONS_ENABLED:"true",AEC_INTAKE_STAGING_VERIFIED:"true",AEC_CONSENT_APPROVED:"true",AEC_OUTBOX_VERIFIED:"true",AEC_CONSENT_POLICY_VERSION:"test-v1",AEC_CONSENT_POLICY_URL:"https://example.invalid/privacy",AEC_INTAKE_HMAC_SECRET:"synthetic-intake-secret-never-production",TURNSTILE_SITE_KEY:"synthetic-site",TURNSTILE_SECRET_KEY:"synthetic-key"}:{}),...(verificationEnabled?{AEC_VERIFICATION_ENABLED:"true",AEC_VERIFICATION_STAGING_VERIFIED:"true",AEC_VERIFICATION_CONSENT_APPROVED:"true",AEC_VERIFICATION_POLICY_VERSION:"test-v1",AEC_VERIFICATION_HMAC_SECRET:"synthetic-verification-secret-never-production",AEC_EVIDENCE_UPLOADS_ENABLED:"true",AEC_EVIDENCE_SCANNER_VERIFIED:"true",APPWRITE_VERIFICATION_BUCKET_ID:"test-evidence",APPWRITE_EVIDENCE_FILES_API_KEY:"synthetic-files-key",AEC_EVIDENCE_SCAN_SECRET:"synthetic-scan-secret-never-production",AEC_NOTIFICATION_MONITOR_ENABLED:"true"}:{})}});
 function cleanup(){server.close();rmSync(dir,{recursive:true,force:true});}
 child.on("exit",code=>{cleanup();process.exit(code??0);});
 for(const sig of ["SIGINT","SIGTERM"])process.on(sig,()=>{child.kill(sig);});

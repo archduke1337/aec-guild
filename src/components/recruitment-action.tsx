@@ -2,12 +2,13 @@
 import { useRef,useState,type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@heroui/react";
+import type {VerificationCommand} from "@/domains/verification/contracts";
 import type { JobCommand } from "@/domains/jobs/contracts";
 import type { Command } from "@/domains/recruitment/contracts";
 export type ActionField={name:string;label:string;kind?:"select"|"checkbox"|"datetime"|"textarea"|"number";options?:{value:string;label:string}[];optional?:boolean;max?:number;min?:number;defaultValue?:string|number};
-const messages:Record<string,string>={BLOCKED:"A required approval, active consent, assignment or workflow condition is missing. Review the latest record.",CONFLICT:"The record changed, or an equivalent record already exists. Refresh and review before retrying.",INVALID:"This change is not valid for the current state or entered values.",DENIED:"The record is no longer available within your access scope.",UNAVAILABLE:"Recruitment changes are not enabled.",UNCONFIRMED:"We could not confirm the change. Keep the details unchanged and retry, or refresh and review the actual record."};
+const messages:Record<string,string>={BLOCKED:"A required approval, active consent, assignment or workflow condition is missing. Review the latest record.",CONFLICT:"The record changed, or an equivalent record already exists. Refresh and review before retrying.",INVALID:"This change is not valid for the current state or entered values.",DENIED:"The record is no longer available within your access scope.",UNAVAILABLE:"This operation is not enabled.",UNCONFIRMED:"We could not confirm the change. Keep the details unchanged and retry, or refresh and review the actual record."};
 const inputClass="w-full rounded-md border border-[#a9b9b0] bg-white px-3 py-2.5 text-sm";
-export function RecruitmentAction({action,id,revision,fields=[],fixed={},label,help,endpoint="/api/v1/staff/recruitment"}:{action:Command["action"]|JobCommand["action"];id:string;revision:number;fields?:ActionField[];fixed?:Record<string,string|number>;label:string;help?:string;endpoint?:"/api/v1/staff/recruitment"|"/api/v1/staff/jobs"}){
+export function RecruitmentAction({action,id,revision,fields=[],fixed={},label,help,endpoint="/api/v1/staff/recruitment"}:{action:Command["action"]|JobCommand["action"]|VerificationCommand["action"]|"retry_intake_notification";id:string;revision:number;fields?:ActionField[];fixed?:Record<string,string|number>;label:string;help?:string;endpoint?:"/api/v1/staff/recruitment"|"/api/v1/staff/jobs"|"/api/v1/staff/verification"|"/api/v1/staff/notifications"}){
   const router=useRouter();
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[done,setDone]=useState(false);
   const attempt=useRef<{payload:string;op:string}|null>(null),running=useRef(false);

@@ -1,0 +1,220 @@
+{
+  "version": 5,
+  "tables": [
+    {
+      "id": "verification_checks",
+      "columns": [
+        {
+          "key": "teamId",
+          "type": "varchar",
+          "required": true,
+          "size": 36
+        },
+        {
+          "key": "professionalId",
+          "type": "varchar",
+          "required": true,
+          "size": 36
+        },
+        {
+          "key": "assignedVerifierId",
+          "type": "varchar",
+          "required": true,
+          "size": 36
+        },
+        {
+          "key": "assignedBy",
+          "type": "varchar",
+          "required": true,
+          "size": 36
+        },
+        {
+          "key": "type",
+          "type": "varchar",
+          "required": true,
+          "size": 32
+        },
+        {
+          "key": "status",
+          "type": "varchar",
+          "required": true,
+          "size": 32
+        },
+        {
+          "key": "revision",
+          "type": "integer",
+          "required": true,
+          "min": 1,
+          "max": 2147483647
+        },
+        {
+          "key": "consentRecordId",
+          "type": "varchar",
+          "required": true,
+          "size": 36
+        },
+        {
+          "key": "consentRef",
+          "type": "varchar",
+          "required": true,
+          "size": 36
+        },
+        {
+          "key": "policyVersion",
+          "type": "varchar",
+          "required": true,
+          "size": 64
+        },
+        {
+          "key": "createdAt",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "key": "expiresAt",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "key": "startedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "method",
+          "type": "varchar",
+          "required": false,
+          "size": 32
+        },
+        {
+          "key": "evidenceRef",
+          "type": "varchar",
+          "required": false,
+          "size": 36
+        },
+        {
+          "key": "evidenceDocumentId",
+          "type": "varchar",
+          "required": false,
+          "size": 36
+        },
+        {
+          "key": "reviewerId",
+          "type": "varchar",
+          "required": false,
+          "size": 36
+        },
+        {
+          "key": "completedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "outcomeReason",
+          "type": "varchar",
+          "required": false,
+          "size": 240
+        },
+        {
+          "key": "revokedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "revocationRef",
+          "type": "varchar",
+          "required": false,
+          "size": 36
+        }
+      ],
+      "indexes": [
+        {
+          "key": "team_candidate_type",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "professionalId",
+            "type"
+          ]
+        },
+        {
+          "key": "team_candidate",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "professionalId"
+          ]
+        },
+        {
+          "key": "team_verifier",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "assignedVerifierId"
+          ]
+        },
+        {
+          "key": "team_status",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "status"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "documents",
+      "columns": [
+        {
+          "key": "revision",
+          "type": "integer",
+          "required": false,
+          "min": 1,
+          "max": 2147483647
+        },
+        {
+          "key": "checkId",
+          "type": "varchar",
+          "required": false,
+          "size": 36
+        },
+        {
+          "key": "uploadedBy",
+          "type": "varchar",
+          "required": false,
+          "size": 36
+        },
+        {
+          "key": "scanAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "scanAttestation",
+          "type": "varchar",
+          "required": false,
+          "size": 64
+        }
+      ],
+      "indexes": [
+        {
+          "key": "team_check",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "checkId"
+          ]
+        },
+        {
+          "key": "team_scan",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "scanStatus"
+          ]
+        }
+      ]
+    }
+  ]
+}

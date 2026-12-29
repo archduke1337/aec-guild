@@ -17,7 +17,7 @@ export type Scope = {
   evidenceApproved?: boolean;
   jobApproved?: boolean;
 };
-export type Action = "workspace.enter" | "staff.manage" | "lead.read" | "lead.update" | "professional.read" | "recruitment.manage" | "recruitment.read" | "consent.manage" | "inquiry.read" | "evidence.read" | "verification.complete" | "candidate.share" | "job.publish" | "job.read" | "job.draft" | "job.approve" | "job.close" | "application.read" | "application.update";
+export type Action = "workspace.enter" | "staff.manage" | "lead.read" | "lead.update" | "professional.read" | "recruitment.manage" | "recruitment.read" | "consent.manage" | "inquiry.read" | "evidence.read" | "verification.complete" | "candidate.share" | "job.publish" | "job.read" | "job.draft" | "job.approve" | "job.close" | "application.read" | "application.update" | "verification.read" | "verification.assign" | "verification.review" | "notifications.read";
 
 export function authorize(actor: Actor | null, action: Action, scope: Scope = {}): boolean {
   if (!actor?.active || !actor.userId) return false;
@@ -36,6 +36,10 @@ export function authorize(actor: Actor | null, action: Action, scope: Scope = {}
     case "lead.read":
     case "lead.update": return recruitmentScope;
     case "evidence.read": return scope.evidenceClass === "verification" ? team && has("verifier") && assigned : scope.evidenceClass === "candidate" && recruitmentScope;
+    case "verification.read": return team && (has("manager")||(has("verifier")&&assigned));
+    case "verification.assign":
+    case "notifications.read": return team && has("manager");
+    case "verification.review": return team && has("verifier")&&assigned&&scope.consentValid===true;
     case "verification.complete": return team && has("verifier") && assigned && scope.evidenceApproved === true && scope.consentValid === true;
     case "candidate.share": return recruitmentScope && scope.consentValid === true && scope.employerApproved === true && scope.mandateActive === true;
     case "job.read": return team && (has("publisher") || recruitmentScope);
