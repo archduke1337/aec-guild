@@ -24,3 +24,14 @@ describe("recruitment mutation boundary",()=>{
     mock.mockRejectedValue(Error("synthetic internal data"));const failed=await req();expect(failed.status).toBe(503);expect(await failed.text()).not.toContain("synthetic internal data");
   });
 });
+
+
+it("permits only scoped withdrawal when recruitment processing is suspended",async()=>{
+  vi.stubEnv("AEC_RECRUITMENT_ENABLED","false");
+  expect((await req()).status).toBe(503);
+  const revoke={action:"revoke_introduction",id:"submission",revision:2,reference:"WITHDRAW-1",attested:true,op:c.op};
+  expect((await req(revoke)).status).toBe(200);
+  expect(mock).toHaveBeenCalledExactlyOnceWith(revoke);
+  vi.stubEnv("AEC_RECRUITMENT_STAGING_VERIFIED","false");
+  expect((await req(revoke)).status).toBe(503);
+});

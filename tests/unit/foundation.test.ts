@@ -66,3 +66,9 @@ describe("environment configuration", () => {
     try { readRuntimeConfig({ APPWRITE_RUNTIME_API_KEY: "secret-value" }); } catch (error) { expect(String(error)).not.toContain("secret-value"); }
   });
 });
+
+
+it("normalizes the supported trailing slash on a self-hosted Appwrite endpoint",()=>{
+  const config=readRuntimeConfig({APPWRITE_ENDPOINT:"https://appwrite.example.invalid/custom/v1/",APPWRITE_PROJECT_ID:"project",APPWRITE_DATABASE_ID:"db",APPWRITE_STAFF_TEAM_ID:"team",APPWRITE_RUNTIME_API_KEY:"synthetic-runtime"});
+  expect(config.APPWRITE_ENDPOINT).toBe("https://appwrite.example.invalid/custom/v1");
+});

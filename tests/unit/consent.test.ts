@@ -42,3 +42,8 @@ describe("outbox delivery policy",()=>{
     expect(retryDelay(20)).toBeLessThanOrEqual(3600000);
   });
 });
+
+it("does not accept a future or purpose-mismatched scoped processing grant",()=>{
+  expect(currentGrant([{...grant,grantedAt:new Date(Date.now()+86400000).toISOString()}],scope)).toBeNull();
+  expect(currentGrant([{...grant,scopeRef:"different-purpose"}],scope)).toBeNull();
+});

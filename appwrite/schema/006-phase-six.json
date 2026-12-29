@@ -1,0 +1,12 @@
+{
+  "version": 6,
+  "tables": [
+    {
+      "id": "profile_shares",
+      "columns": [],
+      "indexes": [
+        {"key": "team_status", "type": "key", "columns": ["teamId", "status"]}
+      ]
+    }
+  ]
+}

@@ -4,7 +4,7 @@ import { createRuntimeClient } from "@/server/appwrite/clients";
 import { requirementRow,submissionRow,interviewRow,followupRow } from "@/domains/recruitment/rows";
 import { allows,transitions } from "@/domains/recruitment/contracts";
 import { audit } from "@/server/security/audit";
-import { isManager,recruitmentActor,assignableStaff } from "./access";
+import { isManager,recruitmentActor,assignableStaff,introductionWithdrawalActor } from "./access";
 import { Data,Rejected } from "./data";
 import type { z } from "zod";
 async function context(){
@@ -98,7 +98,7 @@ export async function getSubmission(id:string){
   return safe(async()=>{
     const s=await ctx.data.submission(id);
     const share=s.row.consentRecordId?await safe(()=>ctx.data.share(s)):null;
-    const validShare=share&&share.status!=="revoked"?Boolean(await safe(()=>ctx.data.activeShare(s,Date.now(),share.status==="shared"))):false;
+    const validShare=ctx.config.introductionEnabled&&share&&share.status!=="revoked"?Boolean(await safe(()=>ctx.data.activeShare(s,Date.now(),share.status==="shared",ctx.config.AEC_INTRODUCTION_NOTICE_VERSION))):false;
     const result=await ctx.data.db.tables.listRows({databaseId:ctx.data.db.databaseId,tableId:"interviews",queries:[Query.equal("teamId",ctx.actor.teamId),Query.equal("submissionId",id),Query.orderDesc("scheduledAt"),Query.limit(50)],total:true,ttl:0});
     if(result.total!==result.rows.length)throw Error("Interviews require review");
     const interviews=result.rows.map(r=>interviewRow.parse(r)).filter(r=>r.teamId===ctx.actor.teamId&&r.submissionId===id&&r.requirementId===s.requirement.$id&&r.ownerId===s.row.ownerId).map(r=>({id:r.$id,revision:r.revision,scheduledAt:r.scheduledAt,status:r.status,format:r.format,outcome:r.outcome??null}));
@@ -116,4 +116,20 @@ export async function listFollowups(page:number){
   })));
   await log(ctx,"follow_up");
   return {...result,rows:rows.filter(row=>row!==null)};
+}
+
+
+/** Manager-only privacy index remains usable when normal profile consent is gone. */
+export async function listIntroductionWithdrawals(page:number){
+  const session=await introductionWithdrawalActor();if(!session)return null;
+  const ctx={...session,manager:true,data:new Data(createRuntimeClient(),session.actor)};
+  const p=pg(page),result=await ctx.data.db.tables.listRows({databaseId:ctx.data.db.databaseId,tableId:"profile_shares",queries:[Query.equal("teamId",ctx.actor.teamId),Query.equal("status",["approved","shared"]),Query.select(["$id","teamId","submissionId"]),Query.limit(pageSize),Query.offset((p-1)*pageSize),Query.orderDesc("$createdAt")],total:false,ttl:0});
+  const rows=await Promise.all(result.rows.map(raw=>safe(async()=>{
+    if(raw.teamId!==ctx.actor.teamId||typeof raw.submissionId!=="string")return null;
+    const {row,share}=await ctx.data.withdrawableIntroduction(raw.submissionId);
+    if(share.$id!==raw.$id)return null;
+    return {id:row.$id,revision:row.revision,stage:row.stage,professionalId:row.professionalId,requirementId:row.requirementId,status:share.status,expiresAt:share.expiresAt};
+  })));
+  await log(ctx,"candidate_submission");
+  return {rows:rows.filter(r=>r!==null),page:p,hasNext:result.rows.length===pageSize&&p<40};
 }

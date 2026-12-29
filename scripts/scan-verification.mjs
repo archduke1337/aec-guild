@@ -42,7 +42,7 @@ try{
       const purpose=scoped?"verification_processing":"recruitment_processing",result=await tables.listRows({databaseId,tableId:"consent_records",queries:[Query.equal("teamId",team),Query.equal("subjectId",p.$id),Query.equal("purpose",purpose),...(scoped?[Query.equal("scopeRef",c.$id)]:[]),Query.limit(3)],total:true,ttl:0,...(tx?{transactionId:tx}:{})});
       if(result.total!==1||result.rows.length!==1)return null;
       const g=result.rows[0];
-      if(g.teamId!==team||g.subjectId!==p.$id||g.subjectType!=="professional"||g.purpose!==purpose||g.status!=="granted"||g.eventOf||g.withdrawnAt||!Number.isFinite(Date.parse(g.grantedAt))||scoped&&(g.$id!==c.consentRecordId||g.scopeRef!==c.$id||g.policyVersion!==c.policyVersion||g.recordedBy!==c.assignedBy))return null;
+      if(g.teamId!==team||g.subjectId!==p.$id||g.subjectType!=="professional"||g.purpose!==purpose||g.status!=="granted"||(!scoped&&g.scopeRef)||g.eventOf||g.withdrawnAt||!Number.isFinite(Date.parse(g.grantedAt))||Date.parse(g.grantedAt)>Date.now()||scoped&&(g.$id!==c.consentRecordId||g.scopeRef!==c.$id||g.policyVersion!==c.policyVersion||g.recordedBy!==c.assignedBy))return null;
     }
     return {check:c,candidate:p};
   }

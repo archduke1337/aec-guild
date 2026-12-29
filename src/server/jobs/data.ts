@@ -30,6 +30,7 @@ export class JobData{
   constructor(readonly db:DB,readonly teamId:string,readonly tx?:string){}
   params(){return this.tx?{transactionId:this.tx}:{};}
   async get<T extends {$id:string;teamId:string}>(tableId:string,rowId:string,schema:z.ZodType<T>,fields?:string[]){
+    check(id.safeParse(rowId).success);
     let raw;try{raw=await this.db.tables.getRow({databaseId:this.db.databaseId,tableId,rowId,...(fields?{queries:[Query.select(fields)]}:{}),...this.params()});}
     catch(error){if(providerCode(error)===404)throw new Rejected("denied");throw error;}
     const parsed=schema.safeParse(raw);check(parsed.success&&parsed.data.$id===rowId&&parsed.data.teamId===this.teamId);return parsed.data;

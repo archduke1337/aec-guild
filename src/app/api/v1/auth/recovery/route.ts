@@ -7,7 +7,7 @@ import { z } from "zod";
 import { getAuthConfig } from "@/config/appwrite-env";
 import { authCookie,sameOrigin } from "@/server/auth/cookie";
 import { allowLogin } from "@/server/security/login-limiter";
-import { readSmallForm } from "@/server/security/form";
+import { readSmallForm,exactFormFields } from "@/server/security/form";
 import { appwriteId } from "@/domains/identity/staff";
 export const runtime="nodejs";
 const headers={"Cache-Control":"private, no-store","Referrer-Policy":"no-referrer"};
@@ -18,7 +18,7 @@ export async function POST(request:NextRequest){
   const go=(path:string)=>NextResponse.redirect(new URL(path,origin),{status:303,headers});
   if(!sameOrigin(request.headers.get("origin"),origin))return NextResponse.json({ok:false,code:"FORBIDDEN"},{status:403,headers});
   const form=await readSmallForm(request);
-  if(!form)return go("/workspace/recovery?notice=failed");
+  if(!form||!exactFormFields(form,form.get("step")==="request"?["step","email"]:["step","code","password","confirm"]))return go("/workspace/recovery?notice=failed");
   const account=new Account(new Client().setEndpoint(config.APPWRITE_ENDPOINT).setProject(config.APPWRITE_PROJECT_ID));
   const cookie=authCookie(origin,"recovery");
   if(form.get("step")==="request"){

@@ -3,7 +3,7 @@ import { z } from "zod";
 const endpoint = z.url().refine((value) => {
   const url = new URL(value);
   return url.protocol === "https:" && url.pathname.replace(/\/$/, "").endsWith("/v1") && !url.username && !url.password && !url.search && !url.hash;
-}, "Use an HTTPS Appwrite /v1 endpoint");
+}, "Use an HTTPS Appwrite /v1 endpoint").transform(value=>new URL(value).href.replace(/\/$/,""));
 const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,35}$/);
 
 export const appwritePublicConfig = z.object({
@@ -45,5 +45,14 @@ export const appwriteAuthConfig = appwriteRuntimeConfig.extend({
 /** Auth is opt-in; disabled or incomplete configuration never opens an auth path. */
 export function getAuthConfig(input: Record<string, string | undefined>) {
   const parsed = appwriteAuthConfig.safeParse(input);
-  return parsed.success && (input.VERCEL !== "1" || new URL(parsed.data.APP_BASE_URL).protocol === "https:") ? parsed.data : null;
+  if(!parsed.success)return null;
+  const c=parsed.data;
+  // Public deployments must not authenticate with plaintext cookies, or run
+  // production staff access without enforced MFA.
+  const https=new URL(c.APP_BASE_URL).protocol==="https:";
+  if((input.VERCEL==="1"&&!https)||((input.VERCEL_ENV==="production"||(input.NODE_ENV==="production"&&https))&&c.APPWRITE_REQUIRE_MFA!=="true"))return null;
+  if([c.APPWRITE_AUTH_API_KEY,c.APPWRITE_RUNTIME_API_KEY,input.APPWRITE_PROVISIONING_API_KEY,input.APPWRITE_NOTIFICATION_API_KEY,input.APPWRITE_EVIDENCE_FILES_API_KEY,input.APPWRITE_EVIDENCE_SCANNER_API_KEY,input.APPWRITE_JOB_EXPIRY_API_KEY].includes(c.APPWRITE_LOGIN_RATE_SECRET))return null;
+  const keys=[c.APPWRITE_AUTH_API_KEY,c.APPWRITE_RUNTIME_API_KEY,input.APPWRITE_PROVISIONING_API_KEY,input.APPWRITE_NOTIFICATION_API_KEY,input.APPWRITE_EVIDENCE_FILES_API_KEY,input.APPWRITE_EVIDENCE_SCANNER_API_KEY,input.APPWRITE_JOB_EXPIRY_API_KEY].filter(k=>!!k).map(k=>k!.trim());
+  if(new Set(keys).size!==keys.length)return null;
+  return c;
 }

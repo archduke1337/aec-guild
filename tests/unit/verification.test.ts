@@ -104,6 +104,8 @@ describe("Verification lifecycle and evidence",()=>{
     await expect(downloadEvidence(f.context(),f.id,()=>now)).rejects.toThrow();
     expect(await f.exec({...f.complete,revision:f.row().revision},verifier,now,fileCfg)).toEqual({kind:"blocked"});
     f.setClean();expect(isClean(f.doc(),fileCfg.AEC_EVIDENCE_SCAN_SECRET)).toBe(true);
+    const beforeUpload={...f.doc(),scanAt:new Date(now-1000).toISOString()};
+    expect(isClean({...beforeUpload,scanAttestation:scanDigest(beforeUpload,fileCfg.AEC_EVIDENCE_SCAN_SECRET)},fileCfg.AEC_EVIDENCE_SCAN_SECRET)).toBe(false);
     await expect(downloadEvidence(f.context(manager),f.id,()=>now)).rejects.toThrow();
     expect(await downloadEvidence(f.context(),f.id,()=>now)).toEqual(validPdf);
     expect(await f.exec({...f.complete,revision:f.row().revision},verifier,now,fileCfg)).toEqual({kind:"saved"});

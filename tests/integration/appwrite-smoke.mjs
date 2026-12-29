@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { Client,Account,TablesDB,Teams,Query } from "node-appwrite";
+import {manifest} from "../../scripts/appwrite-schema.mjs";
+import { Client,Account,TablesDB,Teams,Storage,Query } from "node-appwrite";
 
 // Dedicated synthetic account in an isolated test project only. No production credentials.
 const env=process.env;
@@ -8,7 +9,9 @@ if(required.some(key=>!env[key])||env.APPWRITE_TEST_PROJECT_ID!==env.APPWRITE_PR
   console.error("Integration smoke refused: configure explicitly isolated test project and synthetic staff credentials.");
   process.exit(1);
 }
-const base=()=>new Client().setEndpoint(env.APPWRITE_ENDPOINT).setProject(env.APPWRITE_PROJECT_ID);
+const endpoint=new URL(env.APPWRITE_ENDPOINT);
+if(endpoint.protocol!=="https:"||!endpoint.pathname.replace(/\/$/,"").endsWith("/v1")||endpoint.username||endpoint.password||endpoint.search||endpoint.hash)throw Error("Invalid Appwrite endpoint");
+const base=()=>new Client().setEndpoint(endpoint.href.replace(/\/$/,"")).setProject(env.APPWRITE_PROJECT_ID);
 let account;
 try {
   const runtime=new TablesDB(base().setKey(env.APPWRITE_RUNTIME_API_KEY));
@@ -26,13 +29,27 @@ try {
   assert.equal(profile.authUserId,user.$id);
   // An ordinary authenticated SDK must never bypass the Next.js ABAC boundary.
   const ordinary=new TablesDB(sessionClient);
-  for(const tableId of ["staff_profiles","employer_leads","audit_logs","professionals","rate_limit_buckets","organizations","employer_contacts","hiring_requirements","candidate_submissions","recruitment_events","profile_shares","interviews","follow_ups"]) {
-    await assert.rejects(ordinary.listRows({databaseId:env.APPWRITE_DATABASE_ID,tableId,queries:[Query.limit(1)]}),error=>[401,403,404].includes(error?.code));
+  const anonymous=new TablesDB(base());
+  const denied=error=>[401,403,404].includes(error?.code);
+  for(const {id:tableId} of manifest.tables) {
+    for(const sdk of [ordinary,anonymous]){
+      await assert.rejects(sdk.listRows({databaseId:env.APPWRITE_DATABASE_ID,tableId,queries:[Query.limit(1)]}),denied);
+    }
+  }
+  for(const sdk of [ordinary,anonymous])await assert.rejects(sdk.getRow({databaseId:env.APPWRITE_DATABASE_ID,tableId:"staff_profiles",rowId:user.$id}),denied);
+  if(env.APPWRITE_VERIFICATION_BUCKET_ID){
+    assert.ok(env.APPWRITE_EVIDENCE_FILES_API_KEY,"Dedicated evidence key required");
+    const bucketId=env.APPWRITE_VERIFICATION_BUCKET_ID;
+    const bucket=await new Storage(base().setKey(env.APPWRITE_EVIDENCE_FILES_API_KEY)).getBucket({bucketId});
+    assert.equal(bucket.enabled,true);assert.equal(bucket.fileSecurity,true);
+    assert.deepEqual(bucket.$permissions,[]);assert.deepEqual(bucket.allowedFileExtensions,["pdf"]);
+    assert.ok(bucket.maximumFileSize>0&&bucket.maximumFileSize<=3145728);
+    for(const sdk of [new Storage(sessionClient),new Storage(base())])await assert.rejects(sdk.listFiles({bucketId,queries:[Query.limit(1)]}),denied);
   }
   await account.deleteSession({sessionId:"current"});
   await assert.rejects(account.get(),error=>[401,403].includes(error?.code));
   account=undefined;
-  console.log("PASS: real session secret, verified account, confirmed membership, private runtime profile, direct SDK denial, revocation.");
+  console.log("PASS: real session secret, verified account, confirmed membership, all manifest table read denials, optional private bucket denial, revocation.");
 } catch(error) {
   console.error("Integration smoke FAILED (safe status):",error?.code??error?.name??"unknown");
   process.exitCode=1;

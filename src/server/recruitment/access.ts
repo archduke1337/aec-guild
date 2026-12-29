@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import type { StaffIdentity } from "@/domains/identity/staff";
 import { staffProfileSchema,appwriteId } from "@/domains/identity/staff";
-import { getRecruitmentConfig } from "@/config/recruitment-env";
+import { getRecruitmentConfig,getIntroductionWithdrawalConfig } from "@/config/recruitment-env";
 import { currentStaff } from "@/server/auth/session";
 import { staffCookie } from "@/server/auth/cookie";
 import { createRuntimeClient,createSessionClient } from "@/server/appwrite/clients";
@@ -40,4 +40,13 @@ export async function assignableStaff(){
   const found=await tables.listRows({databaseId,tableId:"staff_profiles",queries:[Query.equal("teamId",ctx.actor.teamId),Query.equal("active",true),Query.equal("authUserId",ids),Query.limit(100)],total:true,ttl:0});
   if(found.total!==found.rows.length)return [];
   return found.rows.map(row=>staffProfileSchema.parse(row)).filter(row=>row.teamId===ctx.actor.teamId&&row.active&&row.authUserId===row.$id&&ids.includes(row.$id)).map(row=>({id:row.$id,name:row.displayName}));
+}
+
+
+export async function introductionWithdrawalActor(){
+  const config=getIntroductionWithdrawalConfig(process.env);
+  if(!config)return null;
+  const session=await currentStaff();
+  if(session.status!=="authenticated"||!isManager(session.actor))return null;
+  return {actor:session.actor,config};
 }

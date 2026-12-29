@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuthConfig } from "@/config/appwrite-env";
 import { createAuthClient } from "@/server/appwrite/clients";
-import { authCookie, loginInput, sameOrigin, sessionExpiry, staffCookie } from "@/server/auth/cookie";
+import { authCookie, loginInput, sameOrigin, providerSessionExpiry, staffCookie } from "@/server/auth/cookie";
 import { MfaRequired, resolveStaff, revokeSession } from "@/server/auth/resolve";
 import { allowLogin } from "@/server/security/login-limiter";
 import { audit } from "@/server/security/audit";
@@ -27,7 +27,7 @@ export async function POST(request:Request) {
     if (!await allowLogin(parsed.data.email,config.APPWRITE_LOGIN_RATE_SECRET)) return response("/workspace/login?notice=limited",origin);
     const session=await createAuthClient(config).createEmailPasswordSession({email:parsed.data.email,password:parsed.data.password,duration:8*60*60});
     issuedSecret=session.secret;
-    const expires=sessionExpiry(session.expire);
+    const expires=providerSessionExpiry(session);
     if (!issuedSecret || !expires) throw new Error("Session not issued");
     let actor;
     try {actor=await resolveStaff(issuedSecret,config.APPWRITE_STAFF_TEAM_ID);}

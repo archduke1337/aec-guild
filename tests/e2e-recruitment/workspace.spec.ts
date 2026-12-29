@@ -42,3 +42,32 @@ test("recruiter cannot access manager controls, can inspect own pipeline and fol
   await expect(page.getByRole("button",{name:"Update follow-up"})).toBeVisible();
   await expect(page.getByRole("link",{name:"Open related record"})).toHaveAttribute("href","/workspace/requirements/"+req);
 });
+
+test("manager can record terminal scoped withdrawal without rendering withdrawn profile data",async({page,context})=>{
+  const id=hash("submission:"+req+":withdrawn-candidate");
+  await context.addCookies([{name:"aec_staff_dev",value:"synthetic-manager-session",url:"http://127.0.0.1:3002",httpOnly:true,sameSite:"Strict"}]);
+  const response=await page.goto("/workspace/privacy/introductions");
+  expect(response?.status()).toBe(200);
+  expect(response?.headers()["cache-control"]).toContain("no-store");
+  await expect(page.getByRole("heading",{name:"Submission "+id})).toBeVisible();
+  await expect(page.getByText("Restricted Synthetic Candidate")).toHaveCount(0);
+  await expect(page.getByText("private@example.invalid")).toHaveCount(0);
+  await expect(page.getByText("PRIVATE-REF")).toHaveCount(0);
+  const form=page.getByRole("form",{name:"Record scoped withdrawal"});
+  await expect(form).toBeVisible();
+  await page.route("**/api/v1/staff/recruitment",async route=>{
+    expect(route.request().postDataJSON()).toMatchObject({action:"revoke_introduction",id,revision:9,attested:true,reference:"WITHDRAW-1"});
+    await route.fulfill({status:200,json:{ok:true,code:"SAVED"}});
+  });
+  await form.getByRole("textbox").fill("WITHDRAW-1");
+  await form.getByRole("checkbox").check();
+  await form.getByRole("button").click();
+  await expect(form.getByRole("status")).toContainText("Change saved and confirmed");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
+  await page.goto("/workspace/recruitment/"+id);
+  await expect(page.getByText("Restricted Synthetic Candidate")).toHaveCount(0);
+  await context.clearCookies();
+  await context.addCookies([{name:"aec_staff_dev",value:"synthetic-recruiter-session",url:"http://127.0.0.1:3002",httpOnly:true,sameSite:"Strict"}]);
+  await page.goto("/workspace/privacy/introductions");
+  await expect(page.getByRole("button",{name:"Record scoped withdrawal"})).toHaveCount(0);
+});

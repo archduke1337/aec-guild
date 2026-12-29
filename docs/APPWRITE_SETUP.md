@@ -3,7 +3,7 @@
 **Appwrite is already self-hosted on your server.** Nothing here installs,
 replaces, upgrades or deploys Appwrite. Configure only an isolated project on
 that existing instance, after verifying its version supports the pinned
-TablesDB transaction/column SDK. Phase 2 details: [intake](PHASE_TWO_INTAKE.md). Phase 3 details: [recruitment](PHASE_THREE_RECRUITMENT.md). Phase 4 details: [jobs and applications](PHASE_FOUR_JOBS.md). Phase 5 details: [verification and private evidence](PHASE_FIVE_VERIFICATION.md).
+TablesDB transaction/column SDK. Phase 2 details: [intake](PHASE_TWO_INTAKE.md). Phase 3 details: [recruitment](PHASE_THREE_RECRUITMENT.md). Phase 4 details: [jobs and applications](PHASE_FOUR_JOBS.md). Phase 5 details: [verification and private evidence](PHASE_FIVE_VERIFICATION.md). Phase 6: [audit and release gates](PHASE_SIX_SECURITY_AUDIT.md).
 
 ## 0. Before you start
 
@@ -58,8 +58,9 @@ sample. For example, generate locally with:
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-Save it only to the ignored environment file. Leave recovery and mandatory
-MFA disabled until factor enrollment and actual staff flow testing. Runtime
+Save it only to the ignored environment file. Leave recovery disabled until
+provider-tested. MFA may be disabled for isolated local/staging fixture tests
+until factor enrollment; HTTPS production build staff authentication (including Vercel preview/production) requires MFA. Runtime
 does not read the provisioning key. Put that key in a separate ignored
 `.env.provision` only. Use separate short-lived operator keys if possible.
 
@@ -113,8 +114,8 @@ After provisioning and approved synthetic staff setup, set
 Run `pnpm dev` and visit `/workspace/login`.
 TOTP/recovery-code MFA challenge support is present; enroll/configure factors
 through the approved Appwrite flow first. To enforce staff second factors set
-`APPWRITE_REQUIRE_MFA=true` only after testing the actual provider session
-factor contract. A mandatory MFA setup rejects staff sessions lacking verified
+Set `APPWRITE_REQUIRE_MFA=true` for production (after testing the actual provider session
+factor contract). A mandatory MFA setup rejects staff sessions lacking verified
 TOTP/recovery-code factors; email/SMS/custom-factor challenge routes aren't
 implemented. If challenge fails, never disable MFA just to pass a test.
 Appwrite recovery code by email is optional

@@ -15,7 +15,7 @@ test("manifest and offline fallback are reachable, preview stays noindex", async
   expect((await manifest.json()).display).toBe("standalone");
   expect((await request.get("/offline.html")).ok()).toBeTruthy();
   const health = await request.get("/api/health");
-  expect(await health.json()).toEqual({ status: "ok", slice: "phase-five", integrationReady: false });
+  expect(await health.json()).toEqual({ status: "ok", slice: "phase-six", integrationReady: false });
   const auth = await request.get("/workspace/login");
   expect(auth.headers()["x-robots-tag"]).toContain("noindex");
   expect(auth.headers()["cache-control"]).toContain("no-store");
@@ -90,4 +90,15 @@ test("Phase 5 verification, private evidence and notifications default closed",a
     const result=await request.post(path,{data:{}});expect(result.status()).toBe(503);expect(result.headers()["cache-control"]).toContain("no-store");
   }
   expect((await request.get("/api/v1/staff/verification/unknown/evidence")).status()).toBe(404);
+});
+
+test("restricts active content and form destinations, without breaking hydration",async({page,request})=>{
+  const res=await request.get("/");
+  const csp=res.headers()["content-security-policy"];
+  for(const directive of ["default-src 'self'","form-action 'self'","base-uri 'none'","object-src 'none'","frame-ancestors 'none'","worker-src 'self'"])expect(csp).toContain(directive);
+  expect(csp).not.toContain("'unsafe-eval'");
+  await page.goto("/");
+  await expect(page.getByRole("heading",{name:"Building teams that build the world."})).toBeVisible();
+  const login=await request.get("/workspace/login");
+  expect(login.headers()["cache-control"]).toContain("no-store");
 });

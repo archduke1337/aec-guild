@@ -3,10 +3,10 @@ import { AuthenticationFactor } from "node-appwrite";
 import { z } from "zod";
 import { getAuthConfig } from "@/config/appwrite-env";
 import { createSessionClient } from "@/server/appwrite/clients";
-import { authCookie,sameOrigin,sessionExpiry,staffCookie } from "@/server/auth/cookie";
+import { authCookie,sameOrigin,providerSessionExpiry,staffCookie } from "@/server/auth/cookie";
 import { resolveStaff,revokeSession } from "@/server/auth/resolve";
 import { allowLogin } from "@/server/security/login-limiter";
-import { readSmallForm } from "@/server/security/form";
+import { readSmallForm,exactFormFields } from "@/server/security/form";
 import { audit } from "@/server/security/audit";
 import { appwriteId } from "@/domains/identity/staff";
 export const runtime="nodejs";
@@ -24,9 +24,10 @@ export async function POST(request:NextRequest){
   const form=await readSmallForm(request);
   if(!form)return go("/workspace/mfa?notice=failed");
   const step=form.get("step");
-  const account=createSessionClient(secret).account;
   let verified=false;
   try{
+    if(!exactFormFields(form,step==="start"?["step","factor"]:["step","otp"]))return go("/workspace/mfa?notice=failed");
+    const account=createSessionClient(secret).account;
     if(!await allowLogin(secret,config.APPWRITE_LOGIN_RATE_SECRET,"mfa"))return go("/workspace/mfa?notice=limited");
     if(step==="start"){
       const factor=form.get("factor");
@@ -53,7 +54,7 @@ export async function POST(request:NextRequest){
       return result;
     }
     const session=await account.getSession({sessionId:"current"});
-    const expires=sessionExpiry(session.expire);
+    const expires=providerSessionExpiry(session);
     if(!expires)throw new Error("Expired session");
     await audit({actorId:actor.userId,action:"staff.login",resourceType:"staff",resourceId:actor.userId,outcome:"allowed"});
     const result=go("/workspace");

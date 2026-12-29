@@ -1,7 +1,8 @@
 /** Bound the actual streamed body size, not only a potentially absent Content-Length. */
 export async function readSmallForm(request:Request, maxBytes=4096):Promise<URLSearchParams|null> {
   const type=request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
-  if (type!=="application/x-www-form-urlencoded" || !request.body) return null;
+  const encoding=request.headers.get("content-encoding");
+  if (type!=="application/x-www-form-urlencoded" || !request.body || (encoding&&encoding!=="identity")) return null;
   const len=request.headers.get("content-length");
   if (len && (!/^\d+$/.test(len) || Number(len)>maxBytes)) return null;
   const reader=request.body.getReader();
@@ -18,4 +19,10 @@ export async function readSmallForm(request:Request, maxBytes=4096):Promise<URLS
     result+=decoder.decode();
     return new URLSearchParams(result);
   } catch { return null; } finally { reader.releaseLock(); }
+}
+
+
+/** No parameter pollution or unexpected fields in security-sensitive forms. */
+export function exactFormFields(form:URLSearchParams,fields:readonly string[]){
+  return Array.from(form.keys()).length===fields.length&&fields.every(field=>form.getAll(field).length===1);
 }

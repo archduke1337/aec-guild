@@ -63,7 +63,7 @@ async function claim(rowId){
 async function finalize(row,status,errorCode){
   return transaction(async tx=>{
     const latest=rowSchema.parse(await getRow(tableId,row.$id,tx));
-    if(latest.teamId!==teamId||latest.status!=="leased"||latest.leaseToken!==row.leaseToken)return null;
+    if(!validEvent(latest)||latest.$id!==row.$id||latest.status!=="leased"||latest.leaseToken!==row.leaseToken||latest.providerMessageId!==row.providerMessageId)return null;
     const nextAttemptAt=new Date(Date.now()+retryDelay(row.attempts)).toISOString();
     await tables.updateRow(db({rowId:row.$id,transactionId:tx,permissions:[],data:{status,leaseToken:null,leaseUntil:null,nextAttemptAt,lastErrorCode:errorCode??null}}));
     return {status};
@@ -75,7 +75,7 @@ async function staffRecipients(){
   const ids=[];
   for(const raw of result.memberships){
     const m=membershipSchema.parse(raw);
-    if(m.teamId!==teamId||!m.confirm||!m.roles.includes("manager"))continue;
+    if(m.teamId!==teamId||!m.confirm||!m.roles.includes("manager")||result.memberships.filter(other=>other.userId===m.userId).length!==1)continue;
     const p=await find(()=>getRow("staff_profiles",m.userId));
     if(!p||p.$id!==m.userId||p.authUserId!==m.userId||p.teamId!==teamId||p.active!==true)continue;
     const user=await users.get({userId:m.userId});
@@ -96,7 +96,7 @@ async function guestRecipient(row,receipt){
   // Deny on any withdrawal, ambiguous grant or missing/invalid history.
   if(result.total!==1||result.rows.length!==1)return null;
   const grant=result.rows[0];
-  if(grant.teamId!==teamId||grant.subjectType!==subjectType||grant.subjectId!==row.recipientRef||grant.purpose!==purpose||grant.status!=="granted"||!Number.isFinite(Date.parse(grant.grantedAt))||grant.eventOf||grant.withdrawnAt)return null;
+  if(grant.teamId!==teamId||grant.subjectType!==subjectType||grant.subjectId!==row.recipientRef||grant.purpose!==purpose||grant.status!=="granted"||grant.scopeRef||!Number.isFinite(Date.parse(grant.grantedAt))||Date.parse(grant.grantedAt)>Date.now()||grant.eventOf||grant.withdrawnAt)return null;
   const email=z.email().safeParse(subject.email);
   return email.success?email.data:null;
 }
@@ -129,8 +129,8 @@ async function dispatch(row){
 }
 try{
   if(!validConfig())throw new Error("Incomplete or unsafe notification config");
-  if(apply&&(env.AEC_NOTIFICATION_ENABLED!=="true"||!process.argv.includes("--confirm-project="+env.APPWRITE_PROJECT_ID)))throw new Error("Explicit worker enablement and project confirmation required");
-  const client=new Client().setEndpoint(endpoint.data).setProject(env.APPWRITE_PROJECT_ID).setKey(env.APPWRITE_NOTIFICATION_API_KEY);
+  if(apply&&(!["AEC_NOTIFICATION_ENABLED","AEC_OUTBOX_VERIFIED"].every(k=>env[k]==="true")||!process.argv.includes("--confirm-project="+env.APPWRITE_PROJECT_ID)))throw new Error("Explicit worker enablement and project confirmation required");
+  const client=new Client().setEndpoint(new URL(endpoint.data).href.replace(/\/$/,"")).setProject(env.APPWRITE_PROJECT_ID).setKey(env.APPWRITE_NOTIFICATION_API_KEY);
   tables=new TablesDB(client);messaging=new Messaging(client);teams=new Teams(client);users=new Users(client);
   const result=await tables.listRows(db({queries:[Query.equal("teamId",teamId),Query.equal("status",dueStates),Query.lessThanEqual("nextAttemptAt",new Date().toISOString()),Query.limit(20)],total:false,ttl:0}));
   if(!apply){console.log("Due events in first batch (read-only):",result.rows.length);process.exitCode=0;}

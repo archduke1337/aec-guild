@@ -18,7 +18,8 @@ export const config={AEC_RECRUITMENT_ENABLED:"true",AEC_RECRUITMENT_STAGING_VERI
 const manifest=new Map<string,{fields:Set<string>;required:Set<string>}>();
 import phase4 from "../../appwrite/schema/004-phase-four.json";
 import phase5 from "../../appwrite/schema/005-phase-five.json";
-for(const version of [phase1,phase2,phase3,phase4,phase5])for(const table of version.tables){
+import phase6 from "../../appwrite/schema/006-phase-six.json";
+for(const version of [phase1,phase2,phase3,phase4,phase5,phase6])for(const table of version.tables){
   const spec=manifest.get(table.id)??{fields:new Set<string>(),required:new Set<string>()};
   for(const col of table.columns){spec.fields.add(col.key);if(col.required)spec.required.add(col.key);}
   manifest.set(table.id,spec);
@@ -72,7 +73,7 @@ export function fixture(){
     })
   };
   const db={databaseId:"db",tables:tables as unknown as TablesDB};
-  async function exec(c:Record<string,unknown>,actor=manager,cfg=config,time=now){
+  async function exec(c:Record<string,unknown>,actor=manager,cfg:NonNullable<ReturnType<typeof getRecruitmentConfig>>=config,time=now){
     const parsed=commandSchema.parse({op:randomUUID(),...c});
     return executeCommand(db,actor,cfg,parsed,["recruiter","manager"],time);
   }
@@ -80,8 +81,8 @@ export function fixture(){
     expect(await exec({action:"convert_lead",id,revision:1,attested:true})).toEqual({kind:"saved"});
     const req=stableRowId("requirement:"+id);
     expect(await exec({action:"approve_organization",id:req,revision:1,reference:"REVIEW-001",attested:true})).toEqual({kind:"saved"});
-    expect(await exec({action:"requirement_stage",id:req,revision:1,target:"approved",reason:"Accepted terms",reference:"AGREEMENT-001"})).toEqual({kind:"saved"});
-    expect(await exec({action:"requirement_stage",id:req,revision:2,target:"active",reason:"Activate mandate"})).toEqual({kind:"saved"});
+    expect(await exec({action:"requirement_stage",id:req,revision:get("hiring_requirements",req)!.revision,target:"approved",reason:"Accepted terms",reference:"AGREEMENT-001"})).toEqual({kind:"saved"});
+    expect(await exec({action:"requirement_stage",id:req,revision:get("hiring_requirements",req)!.revision,target:"active",reason:"Activate mandate"})).toEqual({kind:"saved"});
     return req;
   }
   async function shortlist(req:string,id="candidate"){

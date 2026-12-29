@@ -152,9 +152,8 @@ operator host is a later operational step (not implemented on your server).
   resume uploads/scanning, public applicant portal/status and direct employer
   access deferred; no forced candidate deduplication or auto-screening.
 - Candidate withdrawal is manual and verified; after ATS linkage, use
-  recruitment and privacy workflow. Phase 3 terminal-stage scoped introduction
-  revocation restriction is inherited from main; resolve with data protection
-  owner and validate terminal scoped-consent handling before release.
+  recruitment and privacy workflow. The Phase 3 terminal scoped introduction revocation restriction was corrected
+  in Phase 6; verify this on staging with the data protection owner.
 - No new external ATS vendor, mail, employer disclosure or background
   scheduler; existing Phase 2 outbox remains gated. No real credentials,
   Appwrite migration, production data, live provider UAT or Vercel deployment

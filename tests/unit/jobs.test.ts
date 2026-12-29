@@ -40,7 +40,7 @@ describe("Phase 4 job lifecycle and access",()=>{
     expect(parseJobFilters({experience:"18",city:"Pune"})).toMatchObject({experience:18,page:1});
   });
   it("enforces assigned recruiter, distinct reviewer/publisher and exact copy",async()=>{
-    const f=await setup(),c={action:"create_job",id:f.req,revision:3,...fields};
+    const f=await setup(),c={action:"create_job",id:f.req,revision:f.get("hiring_requirements",f.req)!.revision,...fields};
     expect(await f.exec(c,publisher)).toEqual({kind:"denied"});
     expect(await f.exec(c,{...recruiter,userId:"other"})).toEqual({kind:"denied"});
     expect(await f.exec({...c,publicDescription:"Contact the employer at private@example.invalid directly."},recruiter)).toEqual({kind:"invalid"});
@@ -114,7 +114,7 @@ describe("Phase 4 application transactions and ATS",()=>{
     await expect(new JobData(f.db,"team").application(publisher,id)).rejects.toThrow();
     expect(await f.exec({action:"review_application",id,revision:1,target:"reviewed",reason:"Reviewed"},publisher)).toEqual({kind:"denied"});
     expect(await f.exec({action:"review_application",id,revision:1,target:"reviewed",reason:"Reviewed"},recruiter)).toEqual({kind:"saved"});
-    const convert={action:"convert_application",id,revision:2,candidateRevision:1,attested:true,op:randomUUID()};
+    const convert={action:"convert_application",id,revision:2,candidateRevision:f.get("professionals",a.professionalId as string)!.revision,attested:true,op:randomUUID()};
     expect(await f.exec(convert,recruiter)).toEqual({kind:"blocked"});
     f.set("professionals",cid,{...f.get("professionals",cid),status:"active"});
     expect(await f.exec(convert,recruiter)).toEqual({kind:"saved"});
@@ -127,4 +127,23 @@ describe("Phase 4 application transactions and ATS",()=>{
     f.set("consent_records","withdraw-app",{...grant,$id:"withdraw-app",eventOf:grant.$id,status:"withdrawn",withdrawnAt:date});
     await expect(new JobData(f.db,"team").application(manager,id)).rejects.toThrow();
   });
+});
+
+
+it("rolls back application review if processing consent changes during the transaction",async()=>{
+  const f=await setup();await f.publish();await f.apply();
+  const a=f.rows("job_applications")[0],cid=String(a.professionalId),grant=f.rows("consent_records").find(r=>r.subjectId===cid)!;
+  const commit=f.tables.updateTransaction.getMockImplementation()!;
+  let once=false;
+  f.tables.updateTransaction.mockImplementation(async p=>{
+    if(p.commit&&!once){
+      once=true;
+      const candidate=f.get("professionals",cid)!;
+      f.set("professionals",cid,{...candidate,revision:Number(candidate.revision??1)+1});
+      f.set("consent_records","race-withdrawal-job",{...grant,$id:"race-withdrawal-job",eventOf:grant.$id,status:"withdrawn",withdrawnAt:date});
+    }
+    return commit(p);
+  });
+  expect(await f.exec({action:"review_application",id:a.$id,revision:1,target:"reviewed",reason:"Reviewed"},recruiter)).toEqual({kind:"conflict"});
+  expect(f.get("job_applications",a.$id)?.status).toBe("received");
 });

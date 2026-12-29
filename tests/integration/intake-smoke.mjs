@@ -13,7 +13,7 @@ if(required.some(key=>!e[key])||e.APPWRITE_TEST_PROJECT_ID!==e.APPWRITE_PROJECT_
 }
 const endpoint=new URL(e.APPWRITE_ENDPOINT);
 if(endpoint.protocol!=="https:"||!endpoint.pathname.replace(/\/$/,"").endsWith("/v1")||endpoint.username||endpoint.password||endpoint.search||endpoint.hash)throw Error("Invalid Appwrite endpoint");
-const tables=new TablesDB(new Client().setEndpoint(endpoint.href).setProject(e.APPWRITE_PROJECT_ID).setKey(e.APPWRITE_RUNTIME_API_KEY));
+const tables=new TablesDB(new Client().setEndpoint(endpoint.href.replace(/\/$/,"")).setProject(e.APPWRITE_PROJECT_ID).setKey(e.APPWRITE_RUNTIME_API_KEY));
 const databaseId=e.APPWRITE_DATABASE_ID,teamId=e.APPWRITE_STAFF_TEAM_ID;
 const key=createHash("sha256").update(randomUUID()).digest("hex");
 const subject=randomUUID(),receipt=randomUUID(),now=new Date().toISOString();

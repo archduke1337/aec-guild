@@ -1,6 +1,6 @@
 # AEC Guild
 
-Specialist AEC recruitment platform, built by Zocav. Phase 5 engineering increment, not production.
+Specialist AEC recruitment platform, built by Zocav. Phase 6 engineering increment, not production.
 
 ## Stack
 
@@ -80,3 +80,12 @@ Optional operator expiry reconciliation; no production migration or deployment.
 Independent check-level consent and review, optional private PDF quarantine,
 manager delivery monitoring and safe rescheduling. No automatic badge or live
 scanner/provider/deployment; closed by default until approved staging.
+
+
+## Phase 6 security and release review
+See [audit register and staging/recovery checklist](docs/PHASE_SIX_SECURITY_AUDIT.md).
+The v6 additive migration adds an index, not new tables. Public intake requires
+a configured staff auth path; HTTPS production-build staff auth requires MFA, including Vercel.
+`pnpm appwrite:migrate --verify --confirm-project=YOUR_STAGING_PROJECT_ID`
+is a read-only completeness check and requires `APPWRITE_TEST_PROJECT_ID`
+matching that isolated project. No direct Appwrite user access is permitted.

@@ -181,7 +181,5 @@ external consent verifier, real data, backup restore or Vercel deployment
 verified. Tests use modeled transactions, synthetic buffers and a loopback
 fixture—not an actual malware engine. No anonymous CV/JD upload, identity
 document collection, aggregate verification badge, public evidence, automated
-scoring, active push or self-service portal. The earlier Phase 3 terminal
-scoped introduction withdrawal restriction remains a separate privacy release
-blocker. Real consent methodology, reviewer competency, retention, cleanup,
+scoring, active push or self-service portal. The prior Phase 3 terminal scoped introduction withdrawal restriction was corrected in Phase 6; see the Phase 6 audit. Real consent methodology, reviewer competency, retention, cleanup,
 staging conflict behavior, scanner/device QA and final security/UAT required.
