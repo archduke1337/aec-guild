@@ -1,0 +1,77 @@
+{
+  "version": 7,
+  "tables": [
+    {
+      "id": "staff_profiles",
+      "columns": [
+        {
+          "key": "operatorEnrolled",
+          "type": "boolean",
+          "required": false
+        }
+      ],
+      "indexes": []
+    },
+    {
+      "id": "portal_profiles",
+      "columns": [
+        {
+          "key": "authUserId",
+          "type": "varchar",
+          "required": true,
+          "size": 36
+        },
+        {
+          "key": "kind",
+          "type": "varchar",
+          "required": true,
+          "size": 16
+        },
+        {
+          "key": "displayName",
+          "type": "varchar",
+          "required": true,
+          "size": 120
+        },
+        {
+          "key": "headline",
+          "type": "varchar",
+          "required": false,
+          "size": 120
+        },
+        {
+          "key": "city",
+          "type": "varchar",
+          "required": false,
+          "size": 120
+        }
+      ],
+      "indexes": [
+        {
+          "key": "auth_user",
+          "type": "unique",
+          "columns": [
+            "authUserId"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "staff_invites",
+      "columns": [
+        {
+          "key": "codeHash",
+          "type": "varchar",
+          "required": true,
+          "size": 64
+        },
+        {
+          "key": "expiresAt",
+          "type": "datetime",
+          "required": true
+        }
+      ],
+      "indexes": []
+    }
+  ]
+}

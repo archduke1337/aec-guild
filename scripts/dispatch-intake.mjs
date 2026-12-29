@@ -14,7 +14,7 @@ const rowSchema=z.object({
 const membershipSchema=z.object({userId:id,teamId:id,confirm:z.boolean(),roles:z.array(z.string())});
 const endpoint=z.url().safeParse(env.APPWRITE_ENDPOINT);
 function validConfig(){
-  if(!endpoint.success||!id.safeParse(env.APPWRITE_PROJECT_ID).success||!id.safeParse(env.APPWRITE_DATABASE_ID).success||!id.safeParse(env.APPWRITE_STAFF_TEAM_ID).success||!env.APPWRITE_NOTIFICATION_API_KEY||env.APPWRITE_NOTIFICATION_API_KEY===env.APPWRITE_RUNTIME_API_KEY||env.APPWRITE_NOTIFICATION_API_KEY===env.APPWRITE_AUTH_API_KEY||env.APPWRITE_NOTIFICATION_API_KEY===env.APPWRITE_PROVISIONING_API_KEY)return false;
+  if(!endpoint.success||!id.safeParse(env.APPWRITE_PROJECT_ID).success||!id.safeParse(env.APPWRITE_DATABASE_ID).success||!id.safeParse(env.APPWRITE_STAFF_TEAM_ID).success||!env.APPWRITE_NOTIFICATION_API_KEY||env.APPWRITE_NOTIFICATION_API_KEY===env.APPWRITE_API_KEY||env.APPWRITE_NOTIFICATION_API_KEY===env.APPWRITE_RUNTIME_API_KEY||env.APPWRITE_NOTIFICATION_API_KEY===env.APPWRITE_AUTH_API_KEY||env.APPWRITE_NOTIFICATION_API_KEY===env.APPWRITE_PROVISIONING_API_KEY)return false;
   const url=new URL(endpoint.data);
   return url.protocol==="https:"&&url.pathname.replace(/\/$/,"").endsWith("/v1")&&!url.username&&!url.password&&!url.search&&!url.hash;
 }

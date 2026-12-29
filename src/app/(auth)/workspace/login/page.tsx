@@ -7,7 +7,7 @@ import { currentStaff } from "@/server/auth/session";
 export const metadata={title:"Staff sign-in",robots:{index:false,follow:false}};
 export const dynamic="force-dynamic";
 const notices:Record<string,string>={
-  recovered:"Password reset. Sign in again with your new password.",invalid:"Enter a valid email address and password.",failed:"Could not sign in. Check your credentials or contact your administrator.",limited:"Too many sign-in attempts. Try again later.","signed-out":"You have signed out.","logout-local":"Signed out on this device. Remote revocation could not be confirmed; contact your administrator if needed.",
+  activated:"Account activated. Sign in with your new password.",recovered:"Password reset. Sign in again with your new password.",invalid:"Enter a valid email address and password.",failed:"Could not sign in. Check your credentials or contact your administrator.",limited:"Too many sign-in attempts. Try again later.","signed-out":"You have signed out.","logout-local":"Signed out on this device. Remote revocation could not be confirmed; contact your administrator if needed.",
 };
 export default async function Page({searchParams}:{searchParams:Promise<{notice?:string}>}) {
   const session=await currentStaff();
@@ -26,6 +26,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{notice?
       <Button type="submit" className="w-full">Sign in</Button>
       <p className="text-sm text-[#566560]">{getAuthConfig(process.env)?.APPWRITE_RECOVERY_ENABLED==="true"?<Link className="underline" href="/workspace/recovery">Forgot password?</Link>:"Need access or password recovery? Contact your staff administrator."}</p>
     </form>:<p role="status" className="mt-6 rounded-md border border-[#d8dfd8] bg-white p-4 text-sm">Staff sign-in is currently unavailable. Please contact your administrator.</p>}
+    {available&&process.env.APPWRITE_API_KEY&&<Link href="/workspace/activate" className="mt-6 block text-sm underline">Activate an invited staff account</Link>}
     <Link href="/" className="mt-8 inline-block text-sm underline">Return to website</Link>
   </main>;
 }

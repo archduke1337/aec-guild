@@ -7,7 +7,7 @@ try{
   const apply=process.argv.includes("--apply"),projectId=env.APPWRITE_PROJECT_ID,databaseId=env.APPWRITE_DATABASE_ID,teamId=env.APPWRITE_STAFF_TEAM_ID,key=env.APPWRITE_JOB_EXPIRY_API_KEY;
   if(!apply&&!process.argv.includes("--plan"))throw Error("Use --plan (read-only) or --apply --confirm-project=<id>.");
   if(apply&&(env.AEC_JOB_EXPIRY_ENABLED!=="true"||!process.argv.includes("--confirm-project="+projectId)))throw Error("Apply requires explicit expiry gate and project confirmation.");
-  if(![projectId,databaseId,teamId].every(id)||!key||[env.APPWRITE_RUNTIME_API_KEY,env.APPWRITE_AUTH_API_KEY,env.APPWRITE_PROVISIONING_API_KEY,env.APPWRITE_NOTIFICATION_API_KEY].includes(key))throw Error("Dedicated expiry credentials and exact project/database/team required.");
+  if(![projectId,databaseId,teamId].every(id)||!key||[env.APPWRITE_API_KEY,env.APPWRITE_RUNTIME_API_KEY,env.APPWRITE_AUTH_API_KEY,env.APPWRITE_PROVISIONING_API_KEY,env.APPWRITE_NOTIFICATION_API_KEY].includes(key))throw Error("Dedicated expiry credentials and exact project/database/team required.");
   const endpoint=new URL(env.APPWRITE_ENDPOINT??"");
   if(endpoint.protocol!=="https:"||endpoint.username||endpoint.password||endpoint.search||endpoint.hash||!endpoint.pathname.replace(/\/$/,"").endsWith("/v1"))throw Error("HTTPS Appwrite endpoint required.");
   const tables=new TablesDB(new Client().setEndpoint(endpoint.href.replace(/\/$/,"")).setProject(projectId).setKey(key));

@@ -177,3 +177,11 @@ readiness claim. See PHASE_TWO_INTAKE.md and PHASE_THREE_RECRUITMENT.md.
   returned exit 0 on the actual production provider after containment.
 - Temporary operator credential file removed; no API key, supplied project ID
   or endpoint in tracked diff. Production operator must revoke the shared key.
+
+## Account portal / password-only pilot
+- User-approved single server-side service key and optional MFA/SMTP.
+- Private v7 schema: portal profiles, staff invitations, operator enrollment.
+- Staff activation, role-scoped invitation and real account/profile portals
+  added; recruitment intake and portal-to-ATS linking remain gated/deferred.
+- Initial local verification: lint, TypeScript, 140 unit tests and Next build
+  passed. See [account portals](ACCOUNT_PORTALS.md).

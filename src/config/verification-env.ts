@@ -1,5 +1,5 @@
 import {z} from "zod";
-import {getAuthConfig} from "./appwrite-env";
+import {getAuthConfig,normalizeAppwriteEnv} from "./appwrite-env";
 import {getRecruitmentConfig} from "./recruitment-env";
 const gate=z.object({AEC_VERIFICATION_ENABLED:z.literal("true"),AEC_VERIFICATION_STAGING_VERIFIED:z.literal("true"),AEC_VERIFICATION_CONSENT_APPROVED:z.literal("true"),AEC_VERIFICATION_POLICY_VERSION:z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/),AEC_VERIFICATION_HMAC_SECRET:z.string().min(32)});
 export function getVerificationConfig(env:Record<string,string|undefined>){
@@ -11,6 +11,7 @@ export function getVerificationConfig(env:Record<string,string|undefined>){
 }
 const evidence=z.object({AEC_EVIDENCE_UPLOADS_ENABLED:z.literal("true"),AEC_EVIDENCE_SCANNER_VERIFIED:z.literal("true"),APPWRITE_VERIFICATION_BUCKET_ID:z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,35}$/),APPWRITE_EVIDENCE_FILES_API_KEY:z.string().min(1),AEC_EVIDENCE_SCAN_SECRET:z.string().min(32)});
 export function getEvidenceConfig(env:Record<string,string|undefined>){
+  env=normalizeAppwriteEnv(env);
   const verification=getVerificationConfig(env),auth=getAuthConfig(env),parsed=evidence.safeParse(env);
   if(!verification||!auth||!parsed.success)return null;
   const c=parsed.data;
