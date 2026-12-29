@@ -1,6 +1,6 @@
 {
   "name": "aec-guild",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "packageManager": "pnpm@11.25.0",
   "engines": {
@@ -26,7 +26,9 @@
     "test:e2e:recruitment": "playwright test --config playwright.recruitment.config.ts",
     "test:integration:recruitment": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.integration tests/integration/recruitment-smoke.mjs",
     "appwrite:expire-jobs": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.jobs scripts/expire-jobs.mjs",
-    "test:e2e:jobs": "playwright test --config playwright.jobs.config.ts"
+    "test:e2e:jobs": "playwright test --config playwright.jobs.config.ts",
+    "appwrite:scan-evidence": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.scanner scripts/scan-verification.mjs",
+    "test:e2e:verification": "playwright test --config playwright.verification.config.ts"
   },
   "dependencies": {
     "@heroui/react": "3.2.9",

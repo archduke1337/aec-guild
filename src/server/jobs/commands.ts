@@ -93,7 +93,6 @@ export async function applyJobCommand(data:JobData,actor:StaffIdentity,config:Jo
       requirePermission(actor,"job.publish",job);check(job.status==="approved"&&Date.parse(job.expiresAt)>now&&job.approvedBy!==actor.userId&&approved(job,config.AEC_JOB_HMAC_SECRET),"blocked");data.assertActive(parent);
       await data.patch("jobs",id,{status:"published",publishedBy:actor.userId,publishedAt:date,revision:next});await lockParent(data,parent);
       return event("job",id,"published","approved");
-    case "close_job":
     case "close_job":{
       requirePermission(actor,"job.close",job);check(["published","approved","review_requested","draft"].includes(job.status),"invalid");
       const closedStatus=effectiveJobStatus(job,now)==="expired"?"expired":"closed";

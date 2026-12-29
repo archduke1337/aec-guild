@@ -22,14 +22,14 @@ export async function recruitmentActor(){
 }
 const member=z.object({userId:appwriteId,teamId:appwriteId,confirm:z.boolean(),roles:z.array(z.string())});
 /** Real membership from the current manager's session, not a profile role or client claim. */
-export async function eligibleMemberIds(actor:StaffIdentity,config:{APP_BASE_URL:string}){
+export async function eligibleMemberIds(actor:StaffIdentity,config:{APP_BASE_URL:string},roles:ReadonlyArray<string>=["recruiter","manager"]){
   if(!isManager(actor))return [];
   const secret=(await cookies()).get(staffCookie(config.APP_BASE_URL).name)?.value;
   if(!secret)throw Error("Session unavailable");
   const result=await createSessionClient(secret).teams.listMemberships({teamId:actor.teamId,queries:[Query.limit(100)],total:true});
   if(result.total!==result.memberships.length)throw Error("Membership listing requires pagination");
   const members=result.memberships.map(m=>member.parse(m));
-  return members.filter(m=>m.teamId===actor.teamId&&m.confirm&&m.roles.some(r=>r==="recruiter"||r==="manager")&&members.filter(other=>other.userId===m.userId).length===1).map(m=>m.userId);
+  return members.filter(m=>m.teamId===actor.teamId&&m.confirm&&m.roles.some(r=>roles.includes(r))&&members.filter(other=>other.userId===m.userId).length===1).map(m=>m.userId);
 }
 export async function assignableStaff(){
   const ctx=await recruitmentActor();

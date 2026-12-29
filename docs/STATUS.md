@@ -1,4 +1,4 @@
-# Implementation status — Phase 4 (v0.5.0)
+# Implementation status — Phase 5 (v0.6.0)
 
 ## Implemented in source
 - Phase 0 public site, offline-only PWA; Phase 1 staff SSR auth, MFA/recovery,
@@ -61,7 +61,7 @@ cleanup and backup/restore remain blockers. Introduction expiry/no renewal
 and no global/reopen workflow intentionally conservative. Lead conversion
 creates a distinct organization, not an automatic merge; mandate owner fixed
 after conversion. Followups must be resolved before reassigning lead/candidate.
-Hired does not mean confirmed joining/payment. Document upload/scanning, verification, reusable CRM
+Hired does not mean confirmed joining/payment. Anonymous CV/JD upload, reusable CRM
 organizations/merge, full search/reporting, external email/calendar/push,
 commercial/billing, and guest portals remain later increments. No production
 readiness claim. See PHASE_TWO_INTAKE.md and PHASE_THREE_RECRUITMENT.md.
@@ -81,3 +81,33 @@ readiness claim. See PHASE_TWO_INTAKE.md and PHASE_THREE_RECRUITMENT.md.
 - Optional expiry worker syntax checked; no live execution or scheduling.
 - Real staging migration, transaction/index verification, independent staff
   permissions, privacy/consent review and deployment remain release blockers.
+
+## Phase 5 implementation
+- Scoped independent verification consent and assignment, review, outcome,
+  expiry, correction and withdrawal, precise internally visible results.
+- Optional staff-only private evidence reservation/quarantine and authorized
+  attachment download, fail-closed scanner adapter using qpdf and ClamAV.
+  Scanner binary and actual storage/scan integration not verified; disabled.
+- Manager intake notification monitor and safe staff retry eligibility, no
+  new external deliveries or push registration.
+- Merged v5 additive schema: 23 private tables; verification_checks 21 fields
+  / 4 indexes, documents 18 fields / 5 indexes; no live migration.
+- New workflow source and runbook: [Phase Five](PHASE_FIVE_VERIFICATION.md).
+
+## Phase 5 local verification (29 December 2026)
+- Offline schema v5 plan passed (23 server-only private tables); no migration.
+- ESLint, TypeScript and Next.js production build passed.
+- Vitest **115 passed** (19 files): scoped consent, verifier separation, expiry,
+  withdrawal/correction, evidence reservation and exact-byte recovery, forged
+  scan status, route validation, notification retry and existing regressions.
+- Playwright **32 passed** in the preceding local run of this phase:
+  16 foundation/PWA, 4 intake, 4 recruitment, 4 jobs and 4 verification
+  checks across desktop/mobile Chromium. Synthetic loopback SDK reads and
+  intercepted browser mutations; no live Appwrite writes. The final scanner
+  operator gate hardening does not affect the browser routes.
+- Scanner script syntax and missing-configuration apply denial passed.
+  Actual qpdf/ClamAV binaries, private bucket and staged provider semantics
+  have not been tested. No live notifications, push, physical PWA or deployment.
+- Phase 3 terminal introduction withdrawal remains an inherited privacy
+  blocker; verification-specific withdrawal is supported even after a check
+  ends. See the Phase Five runbook for staging and release limitations.

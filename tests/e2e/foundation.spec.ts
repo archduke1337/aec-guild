@@ -15,7 +15,7 @@ test("manifest and offline fallback are reachable, preview stays noindex", async
   expect((await manifest.json()).display).toBe("standalone");
   expect((await request.get("/offline.html")).ok()).toBeTruthy();
   const health = await request.get("/api/health");
-  expect(await health.json()).toEqual({ status: "ok", slice: "phase-four", integrationReady: false });
+  expect(await health.json()).toEqual({ status: "ok", slice: "phase-five", integrationReady: false });
   const auth = await request.get("/workspace/login");
   expect(auth.headers()["x-robots-tag"]).toContain("noindex");
   expect(auth.headers()["cache-control"]).toContain("no-store");
@@ -82,4 +82,12 @@ test("Phase 4 default closed, unknown jobs and private endpoints do not collect 
   const apply=await request.post("/api/v1/jobs/unknown-job/apply",{data:{payload:{}}});expect(apply.status()).toBe(503);expect(apply.headers()["cache-control"]).toContain("no-store");
   const staff=await request.post("/api/v1/staff/jobs",{data:{}});expect(staff.status()).toBe(503);
   await page.goto("/workspace/jobs");await expect(page).toHaveURL(/workspace\/login/);
+});
+
+test("Phase 5 verification, private evidence and notifications default closed",async({page,request})=>{
+  for(const path of ["/workspace/verification","/workspace/notifications"]){await page.goto(path);await expect(page).toHaveURL(/workspace\/login/);}
+  for(const path of ["/api/v1/staff/verification","/api/v1/staff/notifications","/api/v1/staff/verification/unknown/evidence"]){
+    const result=await request.post(path,{data:{}});expect(result.status()).toBe(503);expect(result.headers()["cache-control"]).toContain("no-store");
+  }
+  expect((await request.get("/api/v1/staff/verification/unknown/evidence")).status()).toBe(404);
 });
