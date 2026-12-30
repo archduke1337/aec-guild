@@ -41,3 +41,37 @@ export async function issueReservedStaffInvite(db:DB,actor:StaffIdentity,data:z.
   if(result.kind!=="ok")throw Error("Invite not confirmed");
   return result.value;
 }
+
+/** Owner-controlled password account, with no public staff signup or activation
+ * token. Do not adopt an existing UID/email. A partial provider operation
+ * leaves the reserved profile inactive and lock retained for reconciliation. */
+export const directStaffInput=input.extend({password:z.string().min(12).max(256)});
+export async function issueDirectStaffAccount(db:DB,actor:StaffIdentity,data:z.infer<typeof directStaffInput>){
+  if(!authorize(actor,"staff.manage")||!directStaffInput.safeParse(data).success)return {kind:"denied"} as const;
+  const {tables,users,teams,databaseId}=db,teamId=actor.teamId,userId=randomUUID();
+  const existing=await users.list({queries:[Query.equal("email",data.email.trim().toLowerCase()),Query.limit(1)]});
+  if(existing.total!==0||existing.users.length)return {kind:"conflict"} as const;
+  const audit=(action:string)=>({actorType:"staff",actorId:actor.userId,action,resourceType:"staff",resourceId:userId,outcome:"allowed",correlationId:randomUUID(),occurredAt:new Date().toISOString()});
+  const result=await withStaffLifecycleLock(db,teamId,userId,"provision",async()=>{
+    const row=await tables.createRow({databaseId,tableId:"staff_profiles",rowId:userId,data:{authUserId:userId,teamId,displayName:data.name,active:false,timezone:"Asia/Kolkata",operatorEnrolled:false},permissions:[]});
+    const p=staffProfileSchema.safeParse(row);
+    if(!p.success||p.data.$id!==userId||p.data.authUserId!==userId||p.data.teamId!==teamId||p.data.active||p.data.operatorEnrolled!==false||!Array.isArray(row.$permissions)||row.$permissions.length)throw Error("Reservation unconfirmed");
+    await tables.createRow({databaseId,tableId:"audit_logs",rowId:randomUUID(),data:audit("staff.account.reserve"),permissions:[]});
+    const user=await users.create({userId,email:data.email.trim().toLowerCase(),password:data.password,name:data.name});
+    if(user.$id!==userId||!user.status||user.email.trim().toLowerCase()!==data.email.trim().toLowerCase())throw Error("User not confirmed");
+    const member=membershipSchema.safeParse(await teams.createMembership({teamId,userId,roles:[data.role]}));
+    if(!member.success||!member.data.confirm||member.data.userId!==userId||member.data.teamId!==teamId||member.data.roles.length!==1||member.data.roles[0]!==data.role)throw Error("Membership not confirmed");
+    const tx=(await tables.createTransaction({ttl:120})).$id;if(!tx)throw Error("Missing transaction");let attempted=false;
+    const auditId=randomUUID();
+    try{
+      await tables.updateRow({databaseId,tableId:"staff_profiles",rowId:userId,transactionId:tx,data:{active:true,operatorEnrolled:true},permissions:[]});
+      await tables.createRow({databaseId,tableId:"audit_logs",rowId:auditId,transactionId:tx,permissions:[],data:audit("staff.account.create")});
+      attempted=true;await tables.updateTransaction({transactionId:tx,commit:true});
+    }catch{if(!attempted)try{await tables.updateTransaction({transactionId:tx,rollback:true});}catch{/* TTL */}}
+    const actual=await tables.getRow({databaseId,tableId:"staff_profiles",rowId:userId}),confirmed=staffProfileSchema.safeParse(actual);
+    const event=await tables.getRow({databaseId,tableId:"audit_logs",rowId:auditId});
+    if(!confirmed.success||confirmed.data.$id!==userId||confirmed.data.authUserId!==userId||confirmed.data.teamId!==teamId||!confirmed.data.active||confirmed.data.operatorEnrolled!==true||actual.$permissions.length||event.resourceId!==userId||event.actorId!==actor.userId||event.action!=="staff.account.create")throw Error("Provisioning unconfirmed");
+    return {userId};
+  });
+  return result.kind==="ok"?{kind:"saved",userId:result.value.userId} as const:{kind:"unconfirmed"} as const;
+}

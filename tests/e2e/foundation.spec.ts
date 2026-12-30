@@ -169,3 +169,11 @@ test("brand and commercial HTTP release gates",async({request})=>{
     const res=await request.post(path,{data:{}});expect(res.status()).toBe(503);expect(res.headers()["cache-control"]).toContain("no-store");
   }
 });
+
+test("password-only staff provisioning HTTP gates",async({request})=>{
+ const page=await request.get("/workspace/activate",{maxRedirects:0});
+ expect(page.status()).toBe(307);expect(page.headers().location).toContain("/workspace/login");
+ for(const path of ["/api/v1/staff/create","/api/v1/staff/invite","/api/v1/auth/activate"]){
+   const r=await request.post(path,{data:{}});expect(r.status()).toBe(503);expect(r.headers()["cache-control"]).toContain("no-store");
+ }
+});

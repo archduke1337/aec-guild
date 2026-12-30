@@ -269,3 +269,18 @@ commercial release gates default false; v10 adds two server-only tables
   approval, live login/accounts, actual Vercel deployment, schema drift and
   cleanup, key rotation, and all other real staging acceptance remain
   pending. No real money movement or production change was made.
+
+## Phase 11 — actual production account pilot (30 December 2026)
+
+[Release and operator actions](PHASE_ELEVEN_PRODUCTION_ACCOUNT_RELEASE.md).
+User-confirmed exact reset verified zero users, staff memberships and rows;
+Appwrite 2.8.0 migration applied and verified complete v10 (29 private tables,
+empty ACLs and row security, explicit enabled-private policy). Fresh founder
+owner + manager account provisioned. Live prior-deployment founder login and
+dashboard access verified. New password-only owner-managed staff creation,
+retired activation, canonical navigation and per-role release status. Existing
+auth-only pilot env is enabled with MFA/recovery off, no anonymous intake
+or commercial process gates changed.
+
+- Local release gate: lint, typecheck, 31 unit files (192 tests), production
+  build, and all 10 desktop/mobile HTTP-only checks passed.

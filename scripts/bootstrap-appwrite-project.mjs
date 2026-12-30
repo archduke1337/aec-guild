@@ -2,13 +2,10 @@
 // Production-safe metadata checks, not a substitute for isolated staging tests.
 import { pathToFileURL } from "node:url";
 import { Storage, Teams, Query, Client, TablesDB } from "node-appwrite";
-import { manifest, validateManifest, provisionClient, find, verifyTable, verifyColumn, verifyIndex } from "./appwrite-schema.mjs";
+import { manifest, validateManifest, provisionClient, find, verifyTable, verifyColumn, verifyIndex,bulkTablePayload } from "./appwrite-schema.mjs";
 
 export function bulkTable(databaseId, spec) {
-  // Appwrite 2.8 bulk createTable expects legacy 'attributes' in index inputs;
-  // getTable exposes canonical 'columns'. Regular createIndex uses columns.
-  return {databaseId,tableId:spec.id,name:spec.id,permissions:[],rowSecurity:true,enabled:false,
-    columns:spec.columns,indexes:spec.indexes.map(i=>({key:i.key,type:i.type,attributes:i.columns}))};
+  return bulkTablePayload(databaseId,spec);
 }
 export function verifySnapshot(table,spec) {
   verifyTable(table,spec.id);

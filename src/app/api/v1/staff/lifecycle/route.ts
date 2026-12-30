@@ -15,7 +15,7 @@ export async function POST(request:Request){
   try{
     const session=await currentStaff();if(session.status!=="authenticated"||!authorize(session.actor,"staff.manage"))return fail(403);
     const form=await readSmallForm(request);if(!form||!exactFormFields(form,form.get("action")==="role"?["action","userId","role","attested"]:["action","userId"]))return fail(400);
-    const input=staffLifecycleInput.safeParse(Object.fromEntries(form));if(!input.success)return fail(400);
+    const input=staffLifecycleInput.safeParse(Object.fromEntries(form));if(!input.success)return fail(400);if(input.data.action==="reissue")return fail(410);
     if(!await allowLogin(session.actor.userId,cfg.APPWRITE_LOGIN_RATE_SECRET,"staff_invite"))return fail(429);
     const result=await changeStaffLifecycle(createRuntimeClient(),session.actor,input.data);
     if(result.kind==="reissued")return NextResponse.json({ok:true,code:result.code,expiresAt:result.expiresAt},{status:200,headers});

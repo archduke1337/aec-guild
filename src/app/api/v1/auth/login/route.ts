@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuthConfig } from "@/config/appwrite-env";
 import { createAuthClient } from "@/server/appwrite/clients";
-import { authCookie, loginInput, sameOrigin, providerSessionExpiry, staffCookie } from "@/server/auth/cookie";
+import { authCookie, loginInput, sameOrigin, providerSessionExpiry, staffCookie, sessionCookieValue } from "@/server/auth/cookie";
 import { MfaRequired, resolveStaff, revokeSession } from "@/server/auth/resolve";
 import { allowLogin } from "@/server/security/login-limiter";
 import { audit } from "@/server/security/audit";
@@ -44,6 +44,8 @@ export async function POST(request:Request) {
     await audit({actorId:actor.userId,action:"staff.login",resourceType:"staff",resourceId:actor.userId,outcome:"allowed"});
     const redirect=response("/workspace",origin);
     const cookie=staffCookie(origin);
+    const old=sessionCookieValue(request.headers,cookie.name);
+    if(old&&old!==issuedSecret)try{await revokeSession(old);}catch{/* replace local session only */}
     redirect.cookies.set(cookie.name,issuedSecret,{...cookie.options,expires});
     for(const kind of ["mfa","challenge"] as const){const item=authCookie(origin,kind);redirect.cookies.set(item.name,"",{...item.options,maxAge:0});}
     return redirect;

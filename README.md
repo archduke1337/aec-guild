@@ -1,6 +1,6 @@
 # AEC Guild
 
-Specialist AEC recruitment platform, built by Zocav. Phase 10 brand and commercial pilot remediation, not production-ready.
+Specialist AEC recruitment platform, built by Zocav. Phase 11 production account pilot: live Appwrite migration, password-only staff provisioning and deployment verification. Operational recruitment release gates remain separate.
 
 ## Stack
 
@@ -116,3 +116,7 @@ release attestations default false; no production migration or deployment.
 
 [Architecture, asset inventory, role scope and staged commercial register](docs/PHASE_TEN_COMMERCIAL_BRAND.md).
 Shared logo-based theme, favicon and PWA icons; manager actual-placement confirmation, independent finance invoice and externally reconciled receipt recording; inquiry status and staff directory paging. Commercial release gates remain off until verified staging and an approved process.
+
+## Phase 11 production account pilot
+
+[Production reconciliation and password-only staff access](docs/PHASE_ELEVEN_PRODUCTION_ACCOUNT_RELEASE.md). Staff accounts are created by an owner and use direct email/password sign-in; no invitation activation. Reset passwords in Appwrite Console while SMTP is deferred.
