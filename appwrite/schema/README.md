@@ -1,4 +1,4 @@
-# Appwrite schema — migrations 001–009 (Phase 9)
+# Appwrite schema — migrations 001–010 (Phase 10)
 
 `001-phase-one.json` is the executable, versioned Release-A schema. Fifteen tables
 are defined, with required/bounded typed fields and query indexes.
@@ -15,10 +15,11 @@ optional document workflow columns/indexes.
 operator enrollment. `008-portal-recruitment.json` adds optional UID links,
 a public job title snapshot and three account-scope indexes.
 `009-account-governance.json` adds two private tables for verified employer
-organization membership and durable staff lifecycle locks. All nine manifests
+organization membership and durable staff lifecycle locks.
+`010-commercial.json` adds two private commercial case/event tables; the merged v10 schema has 29 tables. All ten manifests
 are merged by the application migration script; no Appwrite server installation
 or upgrade. Additional
-recruitment, organizations, commercial and verification tables/fields are deferred
+additional recruitment, organization, commercial and verification features are deferred
 to their workflow migrations (see `docs/MASTER_PLAN.md` §5). Public forms remain gated until staging verification and approval.
 
 Every table is created **disabled for ordinary SDK users**, with empty table

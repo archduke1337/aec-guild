@@ -145,3 +145,27 @@ test("account governance HTTP release gates",async({request})=>{
   }
   expect((await request.post("/api/v1/portal/unknown/privacy",{data:{}})).status()).toBe(404);
 });
+
+test("brand and commercial HTTP release gates",async({request})=>{
+  const home=await request.get("/"),html=await home.text();
+  expect(home.status()).toBe(200);
+  expect(html).toContain("brand%2Flogo.webp");
+  expect(html).toContain("brand%2Fmark.webp");
+  expect(html).toContain('name="theme-color" content="#633742"');
+  expect(html).toContain("/icons/apple-touch-icon.png");
+  const manifest=await (await request.get("/manifest.webmanifest")).json();
+  expect(manifest.theme_color).toBe("#633742");expect(manifest.background_color).toBe("#fcf7f3");
+  expect(manifest.icons).toEqual(expect.arrayContaining([expect.objectContaining({src:"/icons/maskable-512.png",purpose:"maskable"})]));
+  for(const [path,type] of [["/brand/logo.webp","image/webp"],["/brand/mark.webp","image/webp"],["/icons/icon-192.png","image/png"],["/icons/icon-512.png","image/png"],["/icons/maskable-512.png","image/png"],["/icons/apple-touch-icon.png","image/png"],["/favicon.ico","image/"]]){
+    const response=await request.get(path);expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toContain(type);
+    expect((await response.body()).byteLength).toBeLessThan(40000);
+  }
+  expect((await (await request.get("/offline.html")).text())).toContain("#633742");
+  for(const path of ["/workspace/commercial","/workspace/commercial/unknown"]){
+    const res=await request.get(path,{maxRedirects:0});expect(res.status()).toBe(307);expect(res.headers().location).toContain("/workspace/login");
+  }
+  for(const path of ["/api/v1/staff/commercial","/api/v1/staff/inquiry"]){
+    const res=await request.post(path,{data:{}});expect(res.status()).toBe(503);expect(res.headers()["cache-control"]).toContain("no-store");
+  }
+});

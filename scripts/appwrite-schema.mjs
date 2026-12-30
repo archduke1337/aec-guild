@@ -10,13 +10,14 @@ const phaseSixManifest=JSON.parse(await readFile(new URL("../appwrite/schema/006
 const phaseSevenManifest=JSON.parse(await readFile(new URL("../appwrite/schema/007-portals.json",import.meta.url),"utf8"));
 const phaseEightManifest=JSON.parse(await readFile(new URL("../appwrite/schema/008-portal-recruitment.json",import.meta.url),"utf8"));
 const phaseNineManifest=JSON.parse(await readFile(new URL("../appwrite/schema/009-account-governance.json",import.meta.url),"utf8"));
+const phaseTenManifest=JSON.parse(await readFile(new URL("../appwrite/schema/010-commercial.json",import.meta.url),"utf8"));
 export function mergeManifest(base, delta) {
-  if (delta.version!==base.version+1 || ![2,3,4,5,6,7,8,9].includes(delta.version)) throw new Error("Unexpected migration versions");
+  if (delta.version!==base.version+1 || ![2,3,4,5,6,7,8,9,10].includes(delta.version)) throw new Error("Unexpected migration versions");
   const result=structuredClone(base);
   for(const update of delta.tables) {
     const table=result.tables.find(item=>item.id===update.id);
     if(!table){
-      if(![3,5,7,9].includes(delta.version))throw new Error("Unknown migration target: "+update.id);
+      if(![3,5,7,9,10].includes(delta.version))throw new Error("Unknown migration target: "+update.id);
       result.tables.push(structuredClone(update));continue;
     }
     for(const column of update.columns){
@@ -30,7 +31,7 @@ export function mergeManifest(base, delta) {
   }
   return {...result,version:delta.version};
 }
-export const manifest=mergeManifest(mergeManifest(mergeManifest(mergeManifest(mergeManifest(mergeManifest(mergeManifest(mergeManifest(baseManifest,deltaManifest),phaseThreeManifest),phaseFourManifest),phaseFiveManifest),phaseSixManifest),phaseSevenManifest),phaseEightManifest),phaseNineManifest);
+export const manifest=mergeManifest(mergeManifest(mergeManifest(mergeManifest(mergeManifest(mergeManifest(mergeManifest(mergeManifest(mergeManifest(baseManifest,deltaManifest),phaseThreeManifest),phaseFourManifest),phaseFiveManifest),phaseSixManifest),phaseSevenManifest),phaseEightManifest),phaseNineManifest),phaseTenManifest);
 const isId = value => typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,35}$/.test(value);
 export const notFound = error => error?.code === 404;
 export async function find(fn) {
@@ -47,7 +48,7 @@ export function provisionClient(env) {
 
 export function validateManifest(schema) {
   const tableIds = new Set();
-  if (![1,2,3,4,5,6,7,8,9].includes(schema.version) || !Array.isArray(schema.tables) || !schema.tables.length) throw new Error("Invalid schema manifest");
+  if (![1,2,3,4,5,6,7,8,9,10].includes(schema.version) || !Array.isArray(schema.tables) || !schema.tables.length) throw new Error("Invalid schema manifest");
   for (const table of schema.tables) {
     if (!isId(table.id) || tableIds.has(table.id)) throw new Error("Duplicate/invalid table");
     tableIds.add(table.id);

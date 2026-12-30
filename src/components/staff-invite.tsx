@@ -1,10 +1,10 @@
 "use client";
 import { useState } from "react";
 import { Button } from "@heroui/react";
-const field="mt-2 w-full rounded-md border border-[#b7c5bd] bg-white px-3 py-3";
+const field="mt-2 w-full rounded-md border border-guild-control bg-white px-3 py-3";
 export function StaffInvite(){
   const [busy,setBusy]=useState(false),[code,setCode]=useState(""),[message,setMessage]=useState("");
-  return <section className="mt-8 rounded-lg border border-[#d8dfd8] bg-white p-5"><h2 className="text-xl font-semibold">Invite staff</h2><p className="mt-2 text-sm text-[#566560]">Invite an employee without email delivery. Share the one-time code privately. The invitation expires after 24 hours.</p>
+  return <section className="mt-8 rounded-lg border border-guild-line bg-white p-5"><h2 className="text-xl font-semibold">Invite staff</h2><p className="mt-2 text-sm text-guild-muted">Invite an employee without email delivery. Share the one-time code privately. The invitation expires after 24 hours.</p>
   <form className="mt-5 space-y-4" onSubmit={async event=>{event.preventDefault();if(busy)return;setBusy(true);setCode("");setMessage("");const form=new FormData(event.currentTarget);const body=new URLSearchParams();for(const [key,value] of form)if(typeof value==="string")body.set(key,value);try{const result=await fetch("/api/v1/staff/invite",{method:"POST",body});const data=await result.json();if(!result.ok||!data.ok||typeof data.code!=="string")throw Error();setCode(data.code);setMessage("Invitation created. Copy and share the code now.");}catch{setMessage("Invitation could not be confirmed. Check whether the email already exists before retrying.");}finally{setBusy(false);}}}>
   <label className="block text-sm font-semibold">Name<input name="name" required maxLength={120} className={field}/></label>
   <label className="block text-sm font-semibold">Email<input name="email" type="email" required maxLength={254} className={field}/></label>

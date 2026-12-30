@@ -1,4 +1,4 @@
-# Implementation status — Phase 9 account governance
+# Implementation status — Phase 10 brand and commercial pilot
 
 ## Implemented in source
 - Phase 0 public site, offline-only PWA; Phase 1 staff SSR auth, MFA/recovery,
@@ -236,3 +236,36 @@ attestations default false; password-only pilot unchanged.
   Actual provider SDK transaction/membership semantics, data permission and
   physical-device tests remain pending. No new production migration, flag
   changes, deployment or live records in this increment.
+
+## Phase 10 — brand, commercial and inquiry remediation (30 December 2026)
+
+See [Phase 10](PHASE_TEN_COMMERCIAL_BRAND.md). User-supplied logo optimized and
+used for the homepage, shared wordmark, icon and PWA variants. Shared brand
+tokens replace legacy palette throughout public pages, auth and dashboards.
+Finance role now has an explicitly staged internal placement/invoice/receipt
+register with independent actor approval, exact paise balances and ledger
+reconciliation. Inquiry status transitions are manager-only and separate from
+privacy withdrawal. Staff directory uses same-team cursor pagination. New
+commercial release gates default false; v10 adds two server-only tables
+(29 total). No new live migrations, production flags, requests or deployments.
+
+### Phase 10 verification (final source)
+- `pnpm appwrite:plan` passed: merged v10, 29 private tables (offline only).
+- `pnpm check` passed: ESLint (clean), Next route type generation, strict
+  TypeScript, **186/186 Vitest tests in 29 files**, Next.js production build
+  (36 static pages generated). Includes 10 new tests for role separation,
+  INR amounts, stale and foreign-team denial, duplicate operations/references,
+  concurrent receipt conflict, audit rollback, ambiguous acknowledgement,
+  ledger integrity, ordinary inquiry status and staff cursor scope.
+- **8/8 Playwright HTTP-only checks passed** on the built application under
+  desktop/mobile project configurations. Verified both logo references,
+  all seven asset endpoints, favicon/apple metadata, manifest and offline
+  colors, private route redirects, closed mutation routes and no-store.
+- Verified all icon dimensions and sizes locally; total seven brand assets
+  109,132 bytes. Calculated main text/button/control contrast documented.
+  No full browser visual/accessibility or physical PWA installation claim:
+  this executor's Chromium wrapper points to a missing executable.
+- Provider transaction/index semantics, IAM, finance and privacy process
+  approval, live login/accounts, actual Vercel deployment, schema drift and
+  cleanup, key rotation, and all other real staging acceptance remain
+  pending. No real money movement or production change was made.

@@ -1,0 +1,265 @@
+{
+  "version": 10,
+  "tables": [
+    {
+      "id": "commercial_cases",
+      "columns": [
+        {
+          "key": "teamId",
+          "type": "varchar",
+          "required": true,
+          "size": 36
+        },
+        {
+          "key": "submissionId",
+          "type": "varchar",
+          "required": true,
+          "size": 36
+        },
+        {
+          "key": "requirementId",
+          "type": "varchar",
+          "required": true,
+          "size": 36
+        },
+        {
+          "key": "organizationId",
+          "type": "varchar",
+          "required": true,
+          "size": 36
+        },
+        {
+          "key": "confirmedBy",
+          "type": "varchar",
+          "required": true,
+          "size": 36
+        },
+        {
+          "key": "organizationName",
+          "type": "varchar",
+          "required": true,
+          "size": 120
+        },
+        {
+          "key": "mandateTitle",
+          "type": "varchar",
+          "required": true,
+          "size": 120
+        },
+        {
+          "key": "status",
+          "type": "varchar",
+          "required": true,
+          "size": 24
+        },
+        {
+          "key": "currency",
+          "type": "varchar",
+          "required": true,
+          "size": 3
+        },
+        {
+          "key": "revision",
+          "type": "integer",
+          "required": true,
+          "min": 1,
+          "max": 2147483647
+        },
+        {
+          "key": "feePaise",
+          "type": "integer",
+          "required": true,
+          "min": 1,
+          "max": 2147483647
+        },
+        {
+          "key": "paidPaise",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 2147483647
+        },
+        {
+          "key": "invoicePaise",
+          "type": "integer",
+          "required": false,
+          "min": 1,
+          "max": 2147483647
+        },
+        {
+          "key": "agreementRef",
+          "type": "varchar",
+          "required": true,
+          "size": 120
+        },
+        {
+          "key": "joiningRef",
+          "type": "varchar",
+          "required": true,
+          "size": 120
+        },
+        {
+          "key": "joiningDate",
+          "type": "varchar",
+          "required": true,
+          "size": 10
+        },
+        {
+          "key": "confirmedAt",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "key": "invoiceRef",
+          "type": "varchar",
+          "required": false,
+          "size": 120
+        },
+        {
+          "key": "invoicedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "invoicedBy",
+          "type": "varchar",
+          "required": false,
+          "size": 36
+        }
+      ],
+      "indexes": [
+        {
+          "key": "submission",
+          "type": "unique",
+          "columns": [
+            "submissionId"
+          ]
+        },
+        {
+          "key": "team_status",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "status"
+          ]
+        },
+        {
+          "key": "team_org",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "organizationId"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "commercial_events",
+      "columns": [
+        {
+          "key": "teamId",
+          "type": "varchar",
+          "required": true,
+          "size": 36
+        },
+        {
+          "key": "caseId",
+          "type": "varchar",
+          "required": true,
+          "size": 36
+        },
+        {
+          "key": "actorId",
+          "type": "varchar",
+          "required": true,
+          "size": 36
+        },
+        {
+          "key": "operationKey",
+          "type": "varchar",
+          "required": true,
+          "size": 36
+        },
+        {
+          "key": "action",
+          "type": "varchar",
+          "required": true,
+          "size": 12
+        },
+        {
+          "key": "fingerprint",
+          "type": "varchar",
+          "required": true,
+          "size": 64
+        },
+        {
+          "key": "reference",
+          "type": "varchar",
+          "required": true,
+          "size": 120
+        },
+        {
+          "key": "referenceKey",
+          "type": "varchar",
+          "required": true,
+          "size": 64
+        },
+        {
+          "key": "amountPaise",
+          "type": "integer",
+          "required": true,
+          "min": 1,
+          "max": 2147483647
+        },
+        {
+          "key": "revision",
+          "type": "integer",
+          "required": true,
+          "min": 1,
+          "max": 2147483647
+        },
+        {
+          "key": "occurredAt",
+          "type": "datetime",
+          "required": true
+        }
+      ],
+      "indexes": [
+        {
+          "key": "team_op",
+          "type": "unique",
+          "columns": [
+            "teamId",
+            "operationKey"
+          ]
+        },
+        {
+          "key": "team_ref",
+          "type": "unique",
+          "columns": [
+            "teamId",
+            "action",
+            "referenceKey"
+          ]
+        },
+        {
+          "key": "team_case",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "caseId"
+          ]
+        },
+        {
+          "key": "team_case_action",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "caseId",
+            "action"
+          ]
+        }
+      ]
+    }
+  ]
+}

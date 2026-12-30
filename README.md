@@ -1,6 +1,6 @@
 # AEC Guild
 
-Specialist AEC recruitment platform, built by Zocav. Phase 9 account governance remediation, not production-ready.
+Specialist AEC recruitment platform, built by Zocav. Phase 10 brand and commercial pilot remediation, not production-ready.
 
 ## Stack
 
@@ -111,3 +111,8 @@ See [account governance and staff lifecycle](docs/PHASE_NINE_ACCOUNT_GOVERNANCE.
 Additive schema v9 supports explicit employer organization memberships,
 self-service consent withdrawal and serialized staff access lifecycle. All new
 release attestations default false; no production migration or deployment.
+
+## Phase 10 brand, commercial and inquiry operations
+
+[Architecture, asset inventory, role scope and staged commercial register](docs/PHASE_TEN_COMMERCIAL_BRAND.md).
+Shared logo-based theme, favicon and PWA icons; manager actual-placement confirmation, independent finance invoice and externally reconciled receipt recording; inquiry status and staff directory paging. Commercial release gates remain off until verified staging and an approved process.

@@ -22,7 +22,8 @@ import phase6 from "../../appwrite/schema/006-phase-six.json";
 import phase7 from "../../appwrite/schema/007-portals.json";
 import phase8 from "../../appwrite/schema/008-portal-recruitment.json";
 import phase9 from "../../appwrite/schema/009-account-governance.json";
-for(const version of [phase1,phase2,phase3,phase4,phase5,phase6,phase7,phase8,phase9])for(const table of version.tables){
+import phase10 from "../../appwrite/schema/010-commercial.json";
+for(const version of [phase1,phase2,phase3,phase4,phase5,phase6,phase7,phase8,phase9,phase10])for(const table of version.tables){
   const spec=manifest.get(table.id)??{fields:new Set<string>(),required:new Set<string>()};
   for(const col of table.columns){spec.fields.add(col.key);if(col.required)spec.required.add(col.key);}
   manifest.set(table.id,spec);

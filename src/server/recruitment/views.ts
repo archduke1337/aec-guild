@@ -103,7 +103,7 @@ export async function getSubmission(id:string){
     if(result.total!==result.rows.length)throw Error("Interviews require review");
     const interviews=result.rows.map(r=>interviewRow.parse(r)).filter(r=>r.teamId===ctx.actor.teamId&&r.submissionId===id&&r.requirementId===s.requirement.$id&&r.ownerId===s.row.ownerId).map(r=>({id:r.$id,revision:r.revision,scheduledAt:r.scheduledAt,status:r.status,format:r.format,outcome:r.outcome??null}));
     await log(ctx,"candidate_submission",id);
-    return {id,revision:s.row.revision,stage:s.row.stage,name:s.candidate.fullName,candidateId:s.candidate.$id,title:s.requirement.title,company:s.org.legalDisplayName,requirementId:s.requirement.$id,requirementStatus:s.requirement.status,screening:s.row.screeningSummary??null,reason:s.row.rejectionReason??null,manager:ctx.manager,introductionEnabled:ctx.config.introductionEnabled,targets:next("submission",s.row.stage),
+    return {id,revision:s.row.revision,stage:s.row.stage,name:s.candidate.fullName,candidateId:s.candidate.$id,title:s.requirement.title,company:s.org.legalDisplayName,requirementId:s.requirement.$id,requirementStatus:s.requirement.status,screening:s.row.screeningSummary??null,reason:s.row.rejectionReason??null,manager:ctx.manager,agreementRef:ctx.manager?s.requirement.agreementRef??null:null,introductionEnabled:ctx.config.introductionEnabled,targets:next("submission",s.row.stage),
       share:share?{status:share.status,expiresAt:share.expiresAt,valid:validShare}:null,interviews};
   });
 }

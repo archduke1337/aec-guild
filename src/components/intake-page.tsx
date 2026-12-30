@@ -14,10 +14,10 @@ export function IntakePage({kind}:{kind:IntakeKind}){
   const content=copy[kind];
   return <section className="mx-auto max-w-7xl px-5 py-12 md:px-10 md:py-16">
     <h1 className="max-w-3xl text-4xl font-semibold tracking-[-0.045em] md:text-6xl">{content.title}</h1>
-    <p className="mt-4 max-w-2xl text-lg text-[#566560]">{content.description}</p>
+    <p className="mt-4 max-w-2xl text-lg text-guild-muted">{content.description}</p>
     <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-10">
       <IntakeForm kind={kind} policyVersion={config.AEC_CONSENT_POLICY_VERSION} policyUrl={config.AEC_CONSENT_POLICY_URL} siteKey={config.TURNSTILE_SITE_KEY}/>
-      <aside className="border-t border-[#b7c5bd] pt-5 text-sm leading-relaxed text-[#566560]"><h2 className="mb-2 font-semibold text-[#192d29]">What happens next</h2>{content.aside}</aside>
+      <aside className="border-t border-guild-control pt-5 text-sm leading-relaxed text-guild-muted"><h2 className="mb-2 font-semibold text-guild-ink">What happens next</h2>{content.aside}</aside>
     </div>
   </section>;
 }
