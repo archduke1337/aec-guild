@@ -23,3 +23,10 @@ export const loginInput = z.strictObject({ email:z.email().trim().max(254), pass
 export function sameOrigin(originHeader: string|null, configuredOrigin: string) {
   return originHeader !== null && originHeader === new URL(configuredOrigin).origin;
 }
+
+/** Parse only the exact cookie name; duplicate cookies are ambiguous. */
+export function sessionCookieValue(headers:Headers,name:string){
+  const values=(headers.get("cookie")??"").split(";").map(x=>x.trim()).filter(x=>x.startsWith(name+"="));
+  if(values.length!==1)return undefined;
+  try{return decodeURIComponent(values[0].slice(name.length+1))||undefined;}catch{return undefined;}
+}

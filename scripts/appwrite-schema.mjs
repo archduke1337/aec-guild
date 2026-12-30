@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { Client, TablesDB } from "node-appwrite";
+import { Client, TablesDB, Query } from "node-appwrite";
 
 const baseManifest = JSON.parse(await readFile(new URL("../appwrite/schema/001-phase-one.json", import.meta.url), "utf8"));
 const deltaManifest = JSON.parse(await readFile(new URL("../appwrite/schema/002-phase-two.json", import.meta.url), "utf8"));
@@ -77,9 +77,9 @@ async function ready(get, label) {
   }
   throw new Error("Timed out waiting for " + label);
 }
-export function verifyTable(table, id) {
+export function verifyTable(table, id, enabledPrivateTables=false) {
   // All V1 tables are disabled for direct end-user SDK access (API-key SDK remains usable).
-  if (table.enabled !== false || table.rowSecurity !== true || !Array.isArray(table.$permissions) || table.$permissions.length) throw new Error("Unsafe permissions/table settings: " + id);
+  if (table.$id!==id || table.enabled !== enabledPrivateTables || table.rowSecurity !== true || !Array.isArray(table.$permissions) || table.$permissions.length) throw new Error("Unsafe permissions/table settings: " + id);
 }
 export function verifyColumn(existing, field, label) {
   const accepted = field.type === "varchar" ? ["varchar","string"] : field.type === "text" ? ["text","string"] : [field.type];
@@ -102,44 +102,63 @@ async function createColumn(tables, databaseId, tableId, field) {
     default: throw new Error("Unsupported column");
   }
 }
-export async function migrate({tables,databaseId}, {apply=false}={}) {
-  validateManifest(manifest);
-  const db = await find(() => tables.get({databaseId}));
-  if(db&&(db.$id!==databaseId||db.enabled!==true))throw new Error("Database ID or enabled state drift");
-  if (!db && apply) await tables.create({databaseId,name:"AEC Guild",enabled:true});
-  if (!db && !apply) return {missingDatabase:true,tables:manifest.tables.map(table=>table.id)};
-  let changes=0;
-  for (const spec of manifest.tables) {
-    let table = await find(()=>tables.getTable({databaseId,tableId:spec.id}));
-    if (!table) {
-      changes++;
-      if (!apply) { console.log("Missing table:",spec.id); continue; }
-      table = await tables.createTable({databaseId,tableId:spec.id,name:spec.id,permissions:[],rowSecurity:true,enabled:false});
+/** Compare a complete provider snapshot before starting any additive writes. */
+export function inspectManifest(snapshot,{enabledPrivateTables=false}={}){
+  if(snapshot.total!==snapshot.tables.length||snapshot.tables.some(t=>!manifest.tables.some(s=>s.id===t.$id)))throw Error("Unexpected database inventory");
+  const missingTables=[],missingColumns=[],missingIndexes=[];
+  for(const spec of manifest.tables){
+    const table=snapshot.tables.find(r=>r.$id===spec.id);
+    if(!table){missingTables.push(spec);continue;}
+    verifyTable(table,spec.id,enabledPrivateTables);
+    if(!Array.isArray(table.columns)||!Array.isArray(table.indexes)||table.columns.some(c=>!spec.columns.some(x=>x.key===c.key))||table.indexes.some(i=>!spec.indexes.some(x=>x.key===i.key)))throw Error("Unexpected schema items: "+spec.id);
+    for(const field of spec.columns){
+      const matches=table.columns.filter(c=>c.key===field.key);
+      if(matches.length===0){if(field.required)throw Error("Required column drift: "+spec.id+"."+field.key);missingColumns.push({tableId:spec.id,field});continue;}
+      if(matches.length!==1||matches[0].status!=="available")throw Error("Invalid column state: "+spec.id+"."+field.key);
+      verifyColumn(matches[0],field,spec.id+"."+field.key);
     }
-    verifyTable(table,spec.id);
-    for (const field of spec.columns) {
-      const get=()=>tables.getColumn({databaseId,tableId:spec.id,key:field.key});
-      const item=await find(get);
-      if (!item) {
-        changes++;
-        if (!apply) { console.log("Missing column:",spec.id,field.key); continue; }
-        await createColumn(tables,databaseId,spec.id,field);
-      }
-      if (apply) verifyColumn(await ready(get,spec.id+"."+field.key),field,spec.id+"."+field.key);
-      else { if(item.status!=="available") throw new Error("Column not available: "+spec.id+"."+field.key); verifyColumn(item,field,spec.id+"."+field.key); }
+    for(const index of spec.indexes){
+      const matches=table.indexes.filter(i=>i.key===index.key);
+      if(matches.length===0){missingIndexes.push({tableId:spec.id,index});continue;}
+      if(matches.length!==1||matches[0].status!=="available")throw Error("Invalid index state: "+spec.id+"."+index.key);
+      verifyIndex(matches[0],index,spec.id+"."+index.key);
+      if(matches[0].lengths?.some(n=>n!==0)||matches[0].orders?.some(o=>o!=="ASC"))throw Error("Index prefix/order drift: "+spec.id+"."+index.key);
     }
-    for (const index of spec.indexes) {
-      const get=()=>tables.getIndex({databaseId,tableId:spec.id,key:index.key});
-      const item=await find(get);
-      if(!item) {
-        changes++;
-        if(!apply) { console.log("Missing index:",spec.id,index.key);continue; }
-        await tables.createIndex({databaseId,tableId:spec.id,key:index.key,type:index.type,columns:index.columns});
-      }
-      if(apply) verifyIndex(await ready(get,spec.id+"."+index.key),index,spec.id+"."+index.key);
-      else { if(item.status!=="available") throw new Error("Index not available: "+spec.id+"."+index.key); verifyIndex(item,index,spec.id+"."+index.key); }
-    }
-    console.log("Checked:",spec.id);
   }
+  return {missingTables,missingColumns,missingIndexes};
+}
+export function bulkTablePayload(databaseId,spec,enabledPrivateTables=false){
+  return {databaseId,tableId:spec.id,name:spec.id,permissions:[],rowSecurity:true,enabled:enabledPrivateTables,columns:spec.columns,indexes:spec.indexes.map(i=>({key:i.key,type:i.type,attributes:i.columns}))};
+}
+export async function migrate({tables,databaseId}, {apply=false,enabledPrivateTables=false}={}) {
+  validateManifest(manifest);
+  const db=await find(()=>tables.get({databaseId}));
+  if(db&&(db.$id!==databaseId||db.enabled!==true))throw Error("Database ID or enabled state drift");
+  if(!db&&!apply)return {missingDatabase:true,tables:manifest.tables.map(t=>t.id)};
+  const snapshot=()=>tables.listTables({databaseId,queries:[Query.limit(100)],total:true});
+  const plan=inspectManifest(db?await snapshot():{total:0,tables:[]},{enabledPrivateTables});
+  const changes=plan.missingTables.length+plan.missingColumns.length+plan.missingIndexes.length;
+  console.log("Missing tables:",plan.missingTables.map(t=>t.id).join(",")||"none","optional columns:",plan.missingColumns.length,"indexes:",plan.missingIndexes.length);
+  if(!apply)return {changes};
+  if(!db)await tables.create({databaseId,name:"AEC Guild",enabled:true});
+  // Bulk creates only entirely absent tables; existing tables receive only
+  // manifest-approved optional columns and indexes, never permission edits.
+  for(const spec of plan.missingTables){
+    await tables.createTable(bulkTablePayload(databaseId,spec,enabledPrivateTables));
+    console.log("Created table:",spec.id);
+  }
+  for(const {tableId,field} of plan.missingColumns){
+    await createColumn(tables,databaseId,tableId,field);
+    verifyColumn(await ready(()=>tables.getColumn({databaseId,tableId,key:field.key}),tableId+"."+field.key),field,tableId+"."+field.key);
+    console.log("Added optional column:",tableId,field.key);
+  }
+  for(const {tableId,index} of plan.missingIndexes){
+    await tables.createIndex({databaseId,tableId,key:index.key,type:index.type,columns:index.columns});
+    verifyIndex(await ready(()=>tables.getIndex({databaseId,tableId,key:index.key}),tableId+"."+index.key),index,tableId+"."+index.key);
+    console.log("Added index:",tableId,index.key);
+  }
+  const final=inspectManifest(await snapshot(),{enabledPrivateTables});
+  if(final.missingTables.length||final.missingColumns.length||final.missingIndexes.length)throw Error("Post-migration inventory incomplete");
+  console.log("Verified schema v"+manifest.version+": "+manifest.tables.length+" private tables");
   return {changes};
 }

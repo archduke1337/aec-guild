@@ -22,9 +22,12 @@ or upgrade. Additional
 additional recruitment, organization, commercial and verification features are deferred
 to their workflow migrations (see `docs/MASTER_PLAN.md` §5). Public forms remain gated until staging verification and approval.
 
-Every table is created **disabled for ordinary SDK users**, with empty table
-permissions and row security enabled. Appwrite API-key clients can still operate
-on disabled tables; this must be verified in the isolated staging project.
+By default tables are created disabled for ordinary SDK users, with empty table
+permissions and row security enabled. For the existing AEC Guild enabled-private
+installation, explicitly pass `--enabled-private-tables --confirm-project=<id>`
+when checking/applying migrations: tables remain enabled but strictly empty ACLs
+and row security are required. No table permission edits occur. Direct known-ID
+client denial must be tested; enabled does not mean public.
 Runtime-created rows explicitly grant no client permissions. All data access
 runs through Next.js server repositories and purpose-specific policy. No public
 tables, broad permissions, sample accounts, real customer data or secrets.
