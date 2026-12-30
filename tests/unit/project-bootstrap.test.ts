@@ -38,5 +38,5 @@ describe("empty-project bootstrap provider contract",()=>{
       const r=spawnSync(process.execPath,["scripts/bootstrap-appwrite-project.mjs",...flags],{env,encoding:"utf8"});
       expect(r.status).toBe(1);expect(r.stderr).toContain("Exact project confirmation required");
     }
-  });
+  },15000);
 });

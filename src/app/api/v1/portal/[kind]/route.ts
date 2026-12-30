@@ -1,5 +1,5 @@
 import { NextRequest,NextResponse } from "next/server";
-import { Account, Client, ID } from "node-appwrite";
+import { Account, Client } from "node-appwrite";
 import { z } from "zod";
 import { getAuthConfig } from "@/config/appwrite-env";
 import { createAuthClient } from "@/server/appwrite/clients";
@@ -7,7 +7,7 @@ import { authCookie,loginInput,providerSessionExpiry,sameOrigin } from "@/server
 import { revokeSession } from "@/server/auth/resolve";
 import { allowLogin } from "@/server/security/login-limiter";
 import { exactFormFields,readSmallForm } from "@/server/security/form";
-import { portalKind,profileInput,resolvePortal,updatePortal } from "@/server/portals/session";
+import { portalKind,profileInput,resolvePortal,updatePortal,reservePortalAccount } from "@/server/portals/session";
 const headers={"Cache-Control":"private, no-store","Referrer-Policy":"no-referrer"};
 export const runtime="nodejs";
 const registration=z.strictObject({email:z.email().trim().max(254),password:z.string().min(12).max(256),name:z.string().trim().min(1).max(120),acknowledge:z.literal("yes")});
@@ -26,7 +26,7 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{kind:st
   }
   if(step==="save"&&exactFormFields(form,["step","displayName","headline","city"])){
     const parsed=profileInput.safeParse({displayName:form.get("displayName"),headline:form.get("headline"),city:form.get("city")});
-    try{if(old&&parsed.success&&await updatePortal(old,kind.data,parsed.data))return go("?notice=saved");}catch{/* fail closed */}
+    try{if(old&&parsed.success&&await updatePortal(old,kind.data,parsed.data,async userId=>allowLogin(userId,c.APPWRITE_LOGIN_RATE_SECRET,"portal_save")))return go("?notice=saved");}catch{/* fail closed */}
     return go("?notice=failed");
   }
   if(step!=="login"&&step!=="register")return go("/login?notice=failed");
@@ -37,14 +37,14 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{kind:st
   if(!parsed.success)return go(returnPath+"?notice=failed");
   let secret:string|undefined;
   try{
-    if(!await allowLogin(parsed.data.email,c.APPWRITE_LOGIN_RATE_SECRET))return go(returnPath+"?notice=limited");
+    if(!await allowLogin(parsed.data.email,c.APPWRITE_LOGIN_RATE_SECRET,"portal_login"))return go(returnPath+"?notice=limited");
     if(register){
       const input=registration.parse(fields);
-      await new Account(new Client().setEndpoint(c.APPWRITE_ENDPOINT).setProject(c.APPWRITE_PROJECT_ID)).create({userId:ID.unique(),email:input.email,password:input.password,name:input.name});
+      await reservePortalAccount(kind.data,input.name,userId=>new Account(new Client().setEndpoint(c.APPWRITE_ENDPOINT).setProject(c.APPWRITE_PROJECT_ID)).create({userId,email:input.email,password:input.password,name:input.name}));
     }
     const session=await createAuthClient(c).createEmailPasswordSession({email:parsed.data.email,password:parsed.data.password,duration:8*3600});
     secret=session.secret;const expires=providerSessionExpiry(session);
-    if(!secret||!expires||!await resolvePortal(secret,kind.data,true))throw Error("Portal access denied");
+    if(!secret||!expires||!await resolvePortal(secret,kind.data))throw Error("Portal access denied");
     if(old&&old!==secret)try{await revokeSession(old);}catch{/* replace local session only */}
     const result=go("");result.cookies.set(cookie.name,secret,{...cookie.options,expires});return result;
   }catch{

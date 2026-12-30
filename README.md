@@ -1,6 +1,6 @@
 # AEC Guild
 
-Specialist AEC recruitment platform, built by Zocav. Phase 6 engineering increment, not production.
+Specialist AEC recruitment platform, built by Zocav. Phase 8 audit remediation, not production-ready.
 
 ## Stack
 
@@ -48,7 +48,8 @@ Read [Appwrite setup](docs/APPWRITE_SETUP.md) and the
 The workspace login, TOTP/recovery-code MFA, optional recovery, session
 enforcement and role-scoped reads are implemented. They stay closed until
 valid environment configuration and isolated staging verification. The
-schema migration is additive; separate operator and runtime keys are required.
+schema migration is additive; scoped operator and runtime keys are recommended.
+The owner-approved password-only pilot also accepts one server-only runtime key.
 `pnpm appwrite:plan` prints the offline schema inventory.
 
 ## Phase 2 onboarding and consent
@@ -85,7 +86,7 @@ scanner/provider/deployment; closed by default until approved staging.
 ## Phase 6 security and release review
 See [audit register and staging/recovery checklist](docs/PHASE_SIX_SECURITY_AUDIT.md).
 The v6 additive migration adds an index, not new tables. Public intake requires
-a configured staff auth path; HTTPS production-build staff auth requires MFA, including Vercel.
+a configured staff auth path; the password-only pilot explicitly defers MFA.
 `pnpm appwrite:migrate --verify --confirm-project=YOUR_STAGING_PROJECT_ID`
 is a read-only completeness check and requires `APPWRITE_TEST_PROJECT_ID`
 matching that isolated project. No direct Appwrite user access is permitted.
@@ -96,3 +97,10 @@ See [live provisioning evidence, containment and release gates](docs/PHASE_SEVEN
 It can provision exact missing resources only with explicit project confirmation.
 Strict production readiness is not established; the newly provisioned production
 database and buckets were contained after provider enablement drift.
+
+## Phase 8 audit remediation
+
+See [remediation register and release checklist](docs/PHASE_EIGHT_REMEDIATION.md) and
+[account routes](docs/ACCOUNT_PORTALS.md). Schema v8 adds UID-bound portal
+onboarding and applications, owner staff lifecycle controls and system readiness.
+All new recruitment writes remain default-closed; no live migration or release.

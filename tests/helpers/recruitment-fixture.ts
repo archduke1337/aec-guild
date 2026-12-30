@@ -19,7 +19,9 @@ const manifest=new Map<string,{fields:Set<string>;required:Set<string>}>();
 import phase4 from "../../appwrite/schema/004-phase-four.json";
 import phase5 from "../../appwrite/schema/005-phase-five.json";
 import phase6 from "../../appwrite/schema/006-phase-six.json";
-for(const version of [phase1,phase2,phase3,phase4,phase5,phase6])for(const table of version.tables){
+import phase7 from "../../appwrite/schema/007-portals.json";
+import phase8 from "../../appwrite/schema/008-portal-recruitment.json";
+for(const version of [phase1,phase2,phase3,phase4,phase5,phase6,phase7,phase8])for(const table of version.tables){
   const spec=manifest.get(table.id)??{fields:new Set<string>(),required:new Set<string>()};
   for(const col of table.columns){spec.fields.add(col.key);if(col.required)spec.required.add(col.key);}
   manifest.set(table.id,spec);
@@ -27,7 +29,7 @@ for(const version of [phase1,phase2,phase3,phase4,phase5,phase6])for(const table
 export function fixture(){
   const committed=new Map<string,Row>(),txs=new Map<string,{rows:Map<string,Row>;changes:Set<string>;baseline:Map<string,Row>}>();
   const key=(table:string,id:string)=>table+":"+id;
-  const set=(table:string,id:string,data:Record<string,unknown>)=>committed.set(key(table,id),{$id:id,...data});
+  const set=(table:string,id:string,data:Record<string,unknown>)=>committed.set(key(table,id),{$id:id,$permissions:[],$createdAt:date,...data});
   const get=(table:string,id:string)=>committed.get(key(table,id));
   const grant=(id:string,subjectType:string,purpose:string)=>set("consent_records","grant-"+id,{teamId:"team",subjectType,subjectId:id,purpose,policyVersion:"test",status:"granted",source:"synthetic",grantedAt:date});
   const lead=(id:string,teamId="team",ownerId="recruiter")=>set("employer_leads",id,{teamId,ownerId,revision:1,status:"qualified",companyName:"Synthetic Employer",contactName:"Synthetic",email:"contact@example.invalid",phone:"+910000000001",disciplineId:"bim",roleTitle:"BIM Coordinator",city:"Pune",openings:1,urgency:"flexible"});
@@ -55,7 +57,7 @@ export function fixture(){
       expect([...spec.required].every(field=>p.data![field]!==undefined)).toBe(true);
       const k=key(p.tableId,p.rowId),map=rows(p.transactionId);
       if(map.has(k))throw {code:409};
-      map.set(k,{$id:p.rowId,...p.data});if(p.transactionId)txs.get(p.transactionId)!.changes.add(k);return {};
+      map.set(k,{$id:p.rowId,$permissions:[],$createdAt:date,...p.data});if(p.transactionId)txs.get(p.transactionId)!.changes.add(k);return {};
     }),
     updateRow:vi.fn(async(p:Params)=>{
       expect(p.permissions).toEqual([]);expect(p.transactionId).toBeTruthy();

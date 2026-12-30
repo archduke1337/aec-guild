@@ -3,8 +3,9 @@
 This increment changes the earlier V1 scope at the project owner's request:
 single server-side Appwrite service key, password-only sign-in, no SMTP dependency
 or email-recovery claims, owner/staff invitation setup and self-service candidate
-and employer account/profile dashboards. It does **not** release anonymous intake,
-ATS integration for portal users, verification, publishing or employer disclosure.
+and employer account/profile dashboards. Phase 8 adds gated account-to-ATS
+source integration; it does **not** release intake, verification, publishing or
+employer disclosure on production.
 
 ## Deployment / architecture
 
@@ -36,24 +37,30 @@ ATS integration for portal users, verification, publishing or employer disclosur
   is established in a private server-owned profile row. No email-based linking
   to existing leads, no staff privileges, and no employer visibility of candidates.
   Profiles can be edited; self-reported account email remains unverified.
+  Role intent is reserved before Auth account creation; orphan login is denied,
+  requiring operator reconciliation, never email-based linking.
   No reset UI until the mail provider works.
 
 ## Routes
 
 | Route | Purpose |
 | --- | --- |
+| /portal | Choose candidate, employer or staff sign-in |
 | /admin/login | Owner and staff sign-in redirect |
 | /workspace/login | Staff sign-in |
 | /workspace/activate | One-time operator invitation + password setup |
 | /admin | Owner-only staff directory redirect |
 | /workspace | Role-scoped staff dashboard |
-| /workspace/staff | Owner directory and staff invite |
+| /workspace/staff | Owner directory, staff invite, suspend/reactivate |
+| /workspace/system | Owner-only readiness checks |
 | /portal/candidate/login | Candidate sign-in |
 | /portal/candidate/register | Candidate account creation |
-| /portal/candidate | Private candidate profile |
+| /portal/candidate | Private candidate profile and gated application activity |
+| /portal/candidate/intake | Gated canonical recruitment onboarding |
 | /portal/employer/login | Employer sign-in |
 | /portal/employer/register | Employer account creation |
-| /portal/employer | Private employer/company profile |
+| /portal/employer | Private employer/company profile and own hiring requests |
+| /portal/employer/intake | Gated hiring request |
 
 ## Verification and recovery
 
@@ -74,7 +81,11 @@ has staff administration; owner + manager is the initial founder grant.
 Manager handles approved team operations, recruiter assigned records only,
 verifier assigned consented checks, publisher approved jobs only; finance
 can enter its workspace but financial processing is not implemented. Candidate
-and employer can edit their own UID-bound profiles only. Manager approval and
+and employer can edit their own UID-bound profiles and, after the separately
+gated v8 release, submit and track their own recruitment activity. Manager approval and
 publisher publication are independent actors. No self-service elevation or
 implicit owner access to protected operational records. Tests exercise the
 complete pure staff allow/deny matrix and external portal scope.
+
+See [Phase 8](PHASE_EIGHT_REMEDIATION.md) for new gates, UID-based workflows,
+provider acceptance requirements and remaining gaps.

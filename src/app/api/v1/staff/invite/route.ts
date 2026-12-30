@@ -20,7 +20,7 @@ export async function POST(request:Request){
     if(!form||!exactFormFields(form,["email","name","role"]))return fail(400);
     const data=inviteInput.safeParse(Object.fromEntries(form));
     if(!data.success)return fail(400);
-    if(!await allowLogin(session.actor.userId,c.APPWRITE_LOGIN_RATE_SECRET,"reset"))return fail(429);
+    if(!await allowLogin(session.actor.userId,c.APPWRITE_LOGIN_RATE_SECRET,"staff_invite"))return fail(429);
     const invite=await issueStaffInvite(data.data,session.actor.teamId);
     return NextResponse.json({ok:true,...invite},{status:201,headers});
   }catch{return fail(503);}

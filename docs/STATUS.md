@@ -1,4 +1,4 @@
-# Implementation status — Phase 6 (v0.7.0)
+# Implementation status — Phase 8 audit remediation
 
 ## Implemented in source
 - Phase 0 public site, offline-only PWA; Phase 1 staff SSR auth, MFA/recovery,
@@ -185,3 +185,28 @@ readiness claim. See PHASE_TWO_INTAKE.md and PHASE_THREE_RECRUITMENT.md.
   added; recruitment intake and portal-to-ATS linking remain gated/deferred.
 - Initial local verification: lint, TypeScript, 140 unit tests and Next build
   passed. See [account portals](ACCOUNT_PORTALS.md).
+
+## Phase 8 source remediation (30 December 2026)
+
+See the [critical audit remediation register](PHASE_EIGHT_REMEDIATION.md).
+UID-bound candidate/employer onboarding, canonical applications and activity,
+owner staff suspension/reactivation, fail-closed role reservation, shared
+transition/configuration/presentation rules, isolated rate budgets and owner
+readiness checks implemented. Additive schema v8; existing release gates and
+new staging/portal write gates remain closed. No live migration, production
+data writes, flag updates or deployment. Finance, verified employer membership,
+privacy self-service, invitation recovery and actual provider UAT remain open.
+
+### Phase 8 verification
+- `pnpm check` passed: ESLint, TypeScript, **161 Vitest tests** (25 files),
+  production build. Additional HTTP test added after this build; lint/types
+  rerun for the test-only change.
+- `pnpm appwrite:plan` passed: additive v8, 25 server-only tables.
+- Playwright HTTP-only tests on built server: **4/4 passed** in desktop/mobile
+  project configurations, including role chooser links, protected redirects,
+  disabled mutation routes, no-store and PWA manifest/offline fallback.
+- Interactive Playwright attempt: 2 HTTP checks passed, 18 browser checks
+  were blocked at launch because the installed Chromium wrapper points at a
+  missing binary. Other interactive suites were not run. No browser UAT or
+  live Appwrite staging release is claimed. Existing isolated fixtures remain
+  in CI; a usable Chromium installation is needed for the remaining checks.

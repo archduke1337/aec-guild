@@ -13,5 +13,5 @@ export function PortalAuth({kind,register,notice}:{kind:PortalKind;register?:boo
     {register&&<label className="flex items-start gap-2 text-sm text-[#566560]"><input type="checkbox" name="acknowledge" value="yes" required className="mt-1"/>I understand this creates a private account. My email is not verified; password recovery is currently unavailable. Recruitment submissions require separate consent.</label>}
     <Button type="submit" className="w-full">{register?"Create account":"Sign in"}</Button></form>:<p className="mt-6 text-sm">Account access is currently unavailable.</p>}
     {available&&<Link href={root+(register?"/login":"/register")} className="mt-6 block text-sm underline">{register?"Already registered? Sign in":"Create an account"}</Link>}
-    <Link href="/" className="mt-6 inline-block text-sm underline">Return to website</Link></main>;
+    <Link href="/portal" className="mt-6 inline-block text-sm underline">Choose a different account type</Link></main>;
 }

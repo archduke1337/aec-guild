@@ -11,9 +11,11 @@ export function getVerificationConfig(env:Record<string,string|undefined>){
 }
 const evidence=z.object({AEC_EVIDENCE_UPLOADS_ENABLED:z.literal("true"),AEC_EVIDENCE_SCANNER_VERIFIED:z.literal("true"),APPWRITE_VERIFICATION_BUCKET_ID:z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,35}$/),APPWRITE_EVIDENCE_FILES_API_KEY:z.string().min(1),AEC_EVIDENCE_SCAN_SECRET:z.string().min(32)});
 export function getEvidenceConfig(env:Record<string,string|undefined>){
+  const verification=getVerificationConfig(env),auth=getAuthConfig(env);
+  if(!verification||!auth)return null;
   env=normalizeAppwriteEnv(env);
-  const verification=getVerificationConfig(env),auth=getAuthConfig(env),parsed=evidence.safeParse(env);
-  if(!verification||!auth||!parsed.success)return null;
+  const parsed=evidence.safeParse(env);
+  if(!parsed.success)return null;
   const c=parsed.data;
   if([env.APPWRITE_RUNTIME_API_KEY,env.APPWRITE_AUTH_API_KEY,env.APPWRITE_PROVISIONING_API_KEY,env.APPWRITE_NOTIFICATION_API_KEY,env.APPWRITE_EVIDENCE_SCANNER_API_KEY].includes(c.APPWRITE_EVIDENCE_FILES_API_KEY)||[verification.AEC_VERIFICATION_HMAC_SECRET,env.AEC_JOB_HMAC_SECRET,env.AEC_INTAKE_HMAC_SECRET,env.AEC_RECRUITMENT_HMAC_SECRET,env.APPWRITE_LOGIN_RATE_SECRET,c.APPWRITE_EVIDENCE_FILES_API_KEY,env.APPWRITE_RUNTIME_API_KEY,env.APPWRITE_AUTH_API_KEY].includes(c.AEC_EVIDENCE_SCAN_SECRET)||c.APPWRITE_VERIFICATION_BUCKET_ID===env.APPWRITE_PRIVATE_INTAKE_BUCKET_ID||c.APPWRITE_VERIFICATION_BUCKET_ID===env.APPWRITE_PUBLIC_ASSETS_BUCKET_ID)return null;
   return {...verification,...c,endpoint:auth.APPWRITE_ENDPOINT,projectId:auth.APPWRITE_PROJECT_ID};

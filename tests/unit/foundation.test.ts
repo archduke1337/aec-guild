@@ -36,7 +36,9 @@ describe("recruitment state transitions", () => {
     expect(canTransitionLead("new", "contacted")).toBe(true);
     expect(canTransitionLead("new", "converted")).toBe(false);
     expect(canTransitionLead("converted", "qualified")).toBe(false);
-    expect(canTransitionSubmission("shortlisted", "introduced")).toBe(true);
+    expect(canTransitionSubmission("shortlisted", "introduced")).toBe(false);
+    expect(canTransitionLead("qualified", "converted")).toBe(false);
+    expect(canTransitionSubmission("introduced", "interviewing")).toBe(false);
     expect(canTransitionSubmission("shortlisted", "hired")).toBe(false);
     expect(canTransitionSubmission("hired", "offer")).toBe(false);
   });

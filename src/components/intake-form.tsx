@@ -12,8 +12,8 @@ const inputClass="w-full rounded-md border border-[#a9b9b0] bg-white px-3 py-3 t
 function Field({id,label,hint,children}:{id:string;label:string;hint?:string;children:ReactNode}){
   return <div className="min-w-0"><label htmlFor={id} className="mb-2 block text-sm font-semibold text-[#192d29]">{label}</label>{children}{hint&&<p className="mt-1 text-xs text-[#566560]" id={id+"-hint"}>{hint}</p>}</div>;
 }
-function TextField({name,label,type="text",required=true,maxLength=120,autoComplete,hint}:{name:string;label:string;type?:string;required?:boolean;maxLength?:number;autoComplete?:string;hint?:string}){
-  return <Field id={name} label={label} hint={hint}><input className={inputClass} id={name} name={name} type={type} required={required} maxLength={maxLength} autoComplete={autoComplete} aria-describedby={hint?name+"-hint":undefined}/></Field>;
+function TextField({name,label,type="text",required=true,maxLength=120,autoComplete,hint,value}:{name:string;label:string;type?:string;required?:boolean;maxLength?:number;autoComplete?:string;hint?:string;value?:string}){
+  return <Field id={name} label={label} hint={hint}><input className={inputClass} id={name} name={name} type={type} required={required} maxLength={maxLength} autoComplete={autoComplete} defaultValue={value} readOnly={value!==undefined} aria-describedby={hint?name+"-hint":undefined}/></Field>;
 }
 function SelectField({name,label,options}:{name:string;label:string;options:ReadonlyArray<readonly [string,string]>}){
   return <Field id={name} label={label}><select className={inputClass} id={name} name={name} required defaultValue=""><option value="" disabled>Select an option</option>{options.map(([value,label])=><option value={value} key={value}>{label}</option>)}</select></Field>;
@@ -21,7 +21,7 @@ function SelectField({name,label,options}:{name:string;label:string;options:Read
 function NumberField({name,label,min,max,required=true}:{name:string;label:string;min:number;max:number;required?:boolean}){
   return <Field id={name} label={label}><input className={inputClass} id={name} name={name} type="number" inputMode="numeric" min={min} max={max} step={1} required={required}/></Field>;
 }
-type Props={kind:IntakeKind;policyVersion:string;policyUrl:string;siteKey:string;jobSlug?:string};
+type Props={kind:IntakeKind;policyVersion:string;policyUrl:string;siteKey:string;jobSlug?:string;account?:{kind:"candidate"|"employer";email:string}};
 const titles:Record<IntakeKind,string>={employer:"Hire talent",professional:"Join the talent network",contact:"Contact AEC Guild"};
 const purposes:Record<IntakeKind,string>={
   employer:"I agree to AEC Guild processing the information I provide to assess and respond to my hiring requirement.",
@@ -39,8 +39,8 @@ function collect(form:FormData,kind:IntakeKind,policyVersion:string){
   const category=str("category");
   return {...base,name:str("name"),phone:optional("phone"),category,message:str("message"),...(category==="privacy_withdrawal"?{relatedRef:optional("relatedRef"),privacyPurpose:optional("privacyPurpose")}:{})};
 }
-export function IntakeForm({kind,policyVersion,policyUrl,siteKey,jobSlug}:Props){
-  const endpoint=jobSlug?"/api/v1/jobs/"+encodeURIComponent(jobSlug)+"/apply":"/api/v1/intake/"+kind;
+export function IntakeForm({kind,policyVersion,policyUrl,siteKey,jobSlug,account}:Props){
+  const endpoint=account?"/api/v1/portal/"+account.kind+"/intake":jobSlug?"/api/v1/jobs/"+encodeURIComponent(jobSlug)+"/apply":"/api/v1/intake/"+kind;
   const [token,setToken]=useState<string|null>(null);
   const [reset,setReset]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState(""),[receipt,setReceipt]=useState<string|null>(null);
   const [category,setCategory]=useState("");
@@ -83,7 +83,7 @@ export function IntakeForm({kind,policyVersion,policyUrl,siteKey,jobSlug}:Props)
     <p className="mt-5 text-xs font-semibold uppercase tracking-wide text-[#566560]">Reference</p>
     <p className="mt-2 break-all font-mono text-sm font-semibold" data-testid="intake-receipt">{receipt}</p>
     <p className="mt-4 text-sm text-[#566560]">We do not confirm that an email has been sent. For corrections or privacy requests, use the contact form.</p>
-    <Link href="/contact" className="mt-6 inline-block text-sm underline">Contact AEC Guild</Link>
+    <Link href={account?"/portal/"+account.kind:"/contact"} className="mt-6 inline-block text-sm underline">{account?"Return to dashboard":"Contact AEC Guild"}</Link>
   </section>;
   return <form method="post" action={endpoint} onSubmit={submit} className="rounded-md border border-[#d8dfd8] bg-white p-5 sm:p-8" aria-label={jobSlug?"Job application form":titles[kind]+" form"}>
     <fieldset disabled={busy} className="space-y-6">
@@ -93,7 +93,7 @@ export function IntakeForm({kind,policyVersion,policyUrl,siteKey,jobSlug}:Props)
           <TextField name="companyName" label="Company name" autoComplete="organization"/>
           <TextField name="contactName" label="Contact name" autoComplete="name"/>
           <TextField name="designation" label="Designation (optional)" required={false} autoComplete="organization-title"/>
-          <TextField name="email" label="Work email" type="email" maxLength={254} autoComplete="email"/>
+          <TextField name="email" label="Work email" type="email" maxLength={254} autoComplete="email" value={account?.email}/>
           <TextField name="phone" label="Phone number" type="tel" maxLength={20} autoComplete="tel"/>
           <TextField name="city" label="Hiring location"/>
         </div>
@@ -111,7 +111,7 @@ export function IntakeForm({kind,policyVersion,policyUrl,siteKey,jobSlug}:Props)
       </>:kind==="professional"?
         <div className="grid gap-5 sm:grid-cols-2">
           <TextField name="fullName" label="Full name" autoComplete="name"/>
-          <TextField name="email" label="Email" type="email" maxLength={254} autoComplete="email"/>
+          <TextField name="email" label="Email" type="email" maxLength={254} autoComplete="email" value={account?.email}/>
           <TextField name="phone" label="Phone number" type="tel" maxLength={20} autoComplete="tel"/>
           <TextField name="city" label="Current city" autoComplete="address-level2"/>
           <SelectField name="discipline" label="Primary discipline" options={specialisms.map(s=>[s.slug,s.name] as const)}/>
@@ -121,7 +121,7 @@ export function IntakeForm({kind,policyVersion,policyUrl,siteKey,jobSlug}:Props)
         </div>:<>
         <div className="grid gap-5 sm:grid-cols-2">
           <TextField name="name" label="Name" autoComplete="name"/>
-          <TextField name="email" label="Email" type="email" maxLength={254} autoComplete="email"/>
+          <TextField name="email" label="Email" type="email" maxLength={254} autoComplete="email" value={account?.email}/>
           <TextField name="phone" label="Phone (optional)" type="tel" maxLength={20} required={false} autoComplete="tel"/>
           <Field id="category" label="Inquiry type"><select className={inputClass} id="category" name="category" required value={category} onChange={event=>setCategory(event.target.value)}><option value="" disabled>Select an option</option><option value="general">General inquiry / correction</option><option value="hiring">Hiring inquiry</option><option value="privacy_withdrawal">Withdraw consent</option></select></Field>
         </div>

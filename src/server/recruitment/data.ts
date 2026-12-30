@@ -5,7 +5,7 @@ import { appwriteId,type StaffIdentity } from "@/domains/identity/staff";
 import { leadRow,candidateRow,orgRow,requirementRow,submissionRow,shareRow,interviewRow,followupRow } from "@/domains/recruitment/rows";
 import { readGrant } from "@/server/governance/consent-store";
 import { providerCode } from "@/server/auth/resolve";
-import { stableRowId } from "@/domains/intake/plan";
+import { stableRowId,portalProfessionalId } from "@/domains/intake/plan";
 import { shareFields } from "@/domains/recruitment/contracts";
 import { inScope,isManager } from "./access";
 export type DB={tables:TablesDB;databaseId:string};
@@ -52,6 +52,18 @@ export class Data{
     check(await readGrant(this.db,{teamId:this.actor.teamId,subjectType:"professional",subjectId:id,purpose:"recruitment_processing"},this.tx),"blocked");
     return row;
   }
+  /** Purpose-limited candidate projection for an already authorized, linked
+   * application/submission. Guest records still require normal assignment.
+   * This is NOT a candidate directory or arbitrary cross-owner lookup.
+   */
+  async candidateForWorkflow(id:string,resource:{teamId:string;ownerId:string}){
+    this.scope(resource);
+    const row=await this.get("professionals",id,candidateRow);
+    if(row.portalUserId)check(portalProfessionalId(row.teamId,row.portalUserId)===id);
+    else this.scope(row);
+    check(await readGrant(this.db,{teamId:this.actor.teamId,subjectType:"professional",subjectId:id,purpose:"recruitment_processing"},this.tx),"blocked");
+    return row;
+  }
   async requirement(id:string){
     const row=await this.get("hiring_requirements",id,requirementRow);this.scope(row);
     const lead=await this.lead(row.employerLeadId),org=await this.get("organizations",row.organizationId,orgRow);this.scope(org);
@@ -60,8 +72,9 @@ export class Data{
   }
   async submission(id:string){
     const row=await this.get("candidate_submissions",id,submissionRow);this.scope(row);
-    const {row:requirement,org}=await this.requirement(row.requirementId),candidate=await this.candidate(row.professionalId);
+    const {row:requirement,org}=await this.requirement(row.requirementId);
     check(row.ownerId===requirement.ownerId&&row.$id===stableRowId("submission:"+row.requirementId+":"+row.professionalId));
+    const candidate=await this.candidateForWorkflow(row.professionalId,row);
     return {row,requirement,org,candidate};
   }
   async share(s:Awaited<ReturnType<Data["submission"]>>){

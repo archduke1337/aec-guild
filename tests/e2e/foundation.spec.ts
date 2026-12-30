@@ -102,3 +102,35 @@ test("restricts active content and form destinations, without breaking hydration
   const login=await request.get("/workspace/login");
   expect(login.headers()["cache-control"]).toContain("no-store");
 });
+
+
+test("role chooser links every account type and private portal writes fail closed",async({page,request})=>{
+  await page.goto("/portal");
+  await expect(page.getByRole("heading",{name:"Choose your account"})).toBeVisible();
+  for(const href of ["/portal/candidate/login","/portal/employer/login","/workspace/login","/portal/candidate/register","/portal/employer/register"]){
+    await expect(page.locator(`a[href="${href}"]`)).toBeVisible();
+  }
+  for(const path of ["/portal/candidate","/portal/employer","/portal/candidate/intake"]){
+    await page.goto(path);await expect(page).toHaveURL(/\/portal\/(candidate|employer)\/login/);
+  }
+  for(const path of ["/api/v1/portal/candidate/intake","/api/v1/portal/employer/intake","/api/v1/portal/candidate/apply/unknown","/api/v1/staff/status"]){
+    const res=await request.post(path,{data:{}});expect(res.status()).toBe(503);expect(res.headers()["cache-control"]).toContain("no-store");
+  }
+  await page.goto("/workspace/system");await expect(page).toHaveURL(/\/workspace\/login/);
+});
+
+// Also usable in CI executors without a Chromium binary. This is a real HTTP
+// test of Next's built application, not a substitute for interactive E2E.
+test("account portal HTTP release gates",async({request})=>{
+  const chooser=await request.get("/portal");expect(chooser.status()).toBe(200);
+  for(const href of ["/portal/candidate/login","/portal/employer/login","/workspace/login","/portal/candidate/register","/portal/employer/register"]){
+    expect(await chooser.text()).toContain(`href="${href}"`);
+  }
+  for(const [path,location] of [["/portal/candidate","/portal/candidate/login"],["/portal/employer","/portal/employer/login"],["/portal/candidate/intake","/portal/candidate/login"],["/workspace/system","/workspace/login"]]){
+    const res=await request.get(path,{maxRedirects:0});expect(res.status()).toBe(307);expect(res.headers().location).toContain(location);
+  }
+  for(const path of ["/api/v1/portal/candidate/intake","/api/v1/portal/employer/intake","/api/v1/portal/candidate/apply/unknown","/api/v1/staff/status"]){
+    const res=await request.post(path,{data:{}});expect(res.status()).toBe(503);expect(res.headers()["cache-control"]).toContain("no-store");
+  }
+  expect((await request.post("/api/v1/portal/employer/apply/unknown",{data:{}})).status()).toBe(404);
+});

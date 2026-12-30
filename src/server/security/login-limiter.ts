@@ -1,8 +1,8 @@
 import "server-only";
 import { createRuntimeClient } from "@/server/appwrite/clients";
-import { consume, rateWindow, type Counter } from "./login-rate";
+import { consume, rateWindow, type Counter, type RatePurpose } from "./login-rate";
 
-export async function allowLogin(email:string, secret:string,purpose:"login"|"mfa"|"recovery"|"reset"|"intake"="login") {
+export async function allowLogin(email:string, secret:string,purpose:RatePurpose="login") {
   const {tables,databaseId}=createRuntimeClient();
   const tableId="rate_limit_buckets";
   const counter:Counter={

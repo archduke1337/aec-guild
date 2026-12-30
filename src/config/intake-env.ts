@@ -23,10 +23,12 @@ export const intakeConfig = appwriteRuntimeConfig.extend({
 });
 export type IntakeConfig=z.infer<typeof intakeConfig>;
 export function getIntakeConfig(env:Record<string,string|undefined>):IntakeConfig|null{
+  const auth=getAuthConfig(env);
+  if(!auth)return null;
   env=normalizeAppwriteEnv(env);
   if(env.AEC_INTAKE_ENABLED!=="true")return null;
   const parsed=intakeConfig.safeParse(env);
-  if(!parsed.success||!getAuthConfig(env))return null;
+  if(!parsed.success)return null;
   const config=parsed.data;
   if(env.VERCEL==="1" && new URL(config.APP_BASE_URL).protocol!=="https:")return null;
   // Do not use publicly known vendor test credentials on a deployed site.

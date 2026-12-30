@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { z } from "zod";
@@ -19,23 +20,35 @@ async function readActor(secret:string){
   // Do not use email or user-editable prefs to resolve ownership.
   return {userId:user.$id,email:user.email,emailVerified:user.emailVerification,name:user.name,expires:providerSessionExpiry(session)!};
 }
-export async function resolvePortal(secret:string,kind:PortalKind,allowCreate=false):Promise<PortalIdentity|null>{
+/** Reserve immutable account kind before provider account creation. A successful
+ * Auth creation can recover from a failed login without choosing a new role.
+ * Explicit provider rejection can remove the unused reservation; ambiguous
+ * outcomes retain it for authorized reconciliation, never claim by email.
+ */
+export async function reservePortalAccount(kind:PortalKind,name:string,createAccount:(userId:string)=>Promise<{$id:string}>){
+  const rowId=randomUUID(),{tables,databaseId}=createRuntimeClient();
+  const row=await tables.createRow({databaseId,tableId:"portal_profiles",rowId,permissions:[],data:{authUserId:rowId,kind,displayName:name}});
+  const parsed=portalProfile.safeParse(row);
+  if(!parsed.success||parsed.data.$id!==rowId||parsed.data.authUserId!==rowId||parsed.data.kind!==kind||row.$permissions.length)throw Error("Account reservation not confirmed");
+  try{
+    const account=await createAccount(rowId);
+    if(account.$id!==rowId)throw Error("Account creation not confirmed");
+    return rowId;
+  }catch(e){
+    // Never delete on an ambiguous network or provider timeout.
+    if([400,409].includes(providerCode(e)??0))try{await tables.deleteRow({databaseId,tableId:"portal_profiles",rowId});}catch{/* operator reconciliation */}
+    throw e;
+  }
+}
+export async function resolvePortal(secret:string,kind:PortalKind):Promise<PortalIdentity|null>{
   try{
     const actor=await readActor(secret);
     if(!actor)return null;
     const {tables,databaseId}=createRuntimeClient(),rowId=actor.userId;
-    // Even inactive staff identities must not self-enroll into a public portal.
+    // Even inactive staff identities must not use a public portal.
     try{await tables.getRow({databaseId,tableId:"staff_profiles",rowId});return null;}
     catch(error){if(providerCode(error)!==404)throw error;}
-    let row;
-    try{row=await tables.getRow({databaseId,tableId:"portal_profiles",rowId});}
-    catch(error){
-      if(providerCode(error)!==404)throw error;
-      if(!allowCreate)return null;
-      const displayName=actor.name.trim().slice(0,120)||"My profile";
-      try{row=await tables.createRow({databaseId,tableId:"portal_profiles",rowId,permissions:[],data:{authUserId:rowId,kind,displayName}});}
-      catch(error){if(providerCode(error)!==409)throw error;row=await tables.getRow({databaseId,tableId:"portal_profiles",rowId});}
-    }
+    const row=await tables.getRow({databaseId,tableId:"portal_profiles",rowId});
     const parsed=portalProfile.safeParse(row);
     if(!parsed.success||parsed.data.$id!==rowId||parsed.data.authUserId!==rowId||parsed.data.kind!==kind||row.$permissions.length)return null;
     return {userId:rowId,email:actor.email,emailVerified:actor.emailVerified,profile:parsed.data};
@@ -48,9 +61,9 @@ export const currentPortal=cache(async(kind:PortalKind)=>{
   if(!secret)return null;
   return resolvePortal(secret,kind);
 });
-export async function updatePortal(secret:string,kind:PortalKind,data:z.infer<typeof profileInput>){
+export async function updatePortal(secret:string,kind:PortalKind,data:z.infer<typeof profileInput>,allowWrite?:(userId:string)=>Promise<boolean>){
   const actor=await resolvePortal(secret,kind);
-  if(!actor)return false;
+  if(!actor||(allowWrite&&!await allowWrite(actor.userId)))return false;
   const {tables,databaseId}=createRuntimeClient();
   await tables.updateRow({databaseId,tableId:"portal_profiles",rowId:actor.userId,data,permissions:[]});
   return true;
