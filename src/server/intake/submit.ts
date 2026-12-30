@@ -1,4 +1,4 @@
-import { makeIntakePlan,receiptResult,submissionIdentity,type StagedRow } from "@/domains/intake/plan";
+import { makeIntakePlan,receiptResult,submissionIdentity,type StagedRow, type SubmissionIdentity } from "@/domains/intake/plan";
 import type { SubmitResult,ValidIntake } from "@/domains/intake/contracts";
 export interface IntakeStore{
   readReceipt:(id:string)=>Promise<unknown|null>;
@@ -10,8 +10,7 @@ export interface IntakeStore{
 }
 
 /** Confirm a committed receipt outside the transaction before any acknowledgement. */
-export async function submitIntake(store:IntakeStore,intake:ValidIntake,teamId:string,secret:string,guestEmailEnabled=false):Promise<SubmitResult>{
-  const identity=submissionIdentity(intake,teamId,secret);
+export async function submitIntake(store:IntakeStore,intake:ValidIntake,teamId:string,secret:string,guestEmailEnabled=false,identity:SubmissionIdentity=submissionIdentity(intake,teamId,secret)):Promise<SubmitResult>{
   const existing=await store.readReceipt(identity.receiptId);
   if(existing!==null)return receiptResult(existing,intake,teamId,identity);
   const duplicate=intake.kind==="professional"&&await store.hasProfessionalMatch(teamId,intake.payload.email,intake.payload.phone);

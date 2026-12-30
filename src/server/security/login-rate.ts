@@ -1,11 +1,16 @@
 import { createHmac } from "node:crypto";
 
 const WINDOW_MS = 10 * 60 * 1000;
-export function rateWindow(secret: string, scope: "global" | "account", email: string, now=Date.now(), purpose:"login"|"mfa"|"recovery"|"reset"|"intake"="login") {
+const limits={
+  login:[60,8],mfa:[40,8],recovery:[40,3],reset:[40,8],intake:[120,5],
+  portal_login:[120,8],portal_save:[300,30],portal_intake:[120,8],staff_invite:[40,8],
+} as const;
+export type RatePurpose=keyof typeof limits;
+export function rateWindow(secret: string, scope: "global" | "account", email: string, now=Date.now(), purpose:RatePurpose="login") {
   const end=(Math.floor(now/WINDOW_MS)+1)*WINDOW_MS;
   const key=scope === "global" ? "global" : "account:"+email.trim().toLowerCase();
   const rowId=createHmac("sha256",secret).update(purpose+":"+key+":"+end).digest("hex").slice(0,36);
-  return {rowId,windowEnd:new Date(end).toISOString(),limit:scope==="global"?(purpose==="intake"?120:purpose==="login"?60:40):(purpose==="recovery"?3:purpose==="intake"?5:8)};
+  return {rowId,windowEnd:new Date(end).toISOString(),limit:limits[purpose][scope==="global"?0:1]};
 }
 
 export type Counter = {create:(id:string,end:string)=>Promise<number>; increment:(id:string)=>Promise<number>};

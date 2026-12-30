@@ -1,8 +1,8 @@
 import { beforeEach,describe,expect,it,vi } from "vitest";
-const mocks=vi.hoisted(()=>({session:vi.fn(),list:vi.fn(),get:vi.fn(),audit:vi.fn(),consents:vi.fn()}));
+const mocks=vi.hoisted(()=>({session:vi.fn(),list:vi.fn(),get:vi.fn(),audit:vi.fn(),consents:vi.fn(),members:vi.fn()}));
 vi.mock("server-only",()=>({}));
 vi.mock("@/server/auth/session",()=>({currentStaff:mocks.session}));
-vi.mock("@/server/appwrite/clients",()=>({createRuntimeClient:()=>({databaseId:"db",tables:{listRows:mocks.list,getRow:mocks.get}})}));
+vi.mock("@/server/appwrite/clients",()=>({createRuntimeClient:()=>({databaseId:"db",tables:{listRows:mocks.list,getRow:mocks.get},teams:{listMemberships:mocks.members}})}));
 vi.mock("@/server/auth/resolve",()=>({providerCode:(e:{code:number})=>e.code}));
 vi.mock("@/server/governance/consent-store",()=>({activeConsentSubjects:mocks.consents}));
 vi.mock("@/server/security/audit",()=>({audit:mocks.audit}));
@@ -15,6 +15,7 @@ beforeEach(()=>{
   vi.resetAllMocks();
   mocks.session.mockResolvedValue({status:"authenticated",actor});
   mocks.audit.mockResolvedValue(undefined);
+  mocks.members.mockResolvedValue({total:0,memberships:[]});
   mocks.consents.mockImplementation(async(_team:string,_type:string,_purpose:string,ids:string[])=>new Set(ids));
 });
 describe("scoped live repository boundary",()=>{
@@ -74,6 +75,8 @@ describe("scoped live repository boundary",()=>{
     mocks.list.mockResolvedValue({rows:[row,{...row,$id:"staff-b",authUserId:"staff-b",teamId:"team-b"}]});
     const result=await listStaffProfiles();
     expect(result?.profiles).toHaveLength(1);
-    expect(result?.profiles[0]).not.toHaveProperty("roles");
+    expect(result?.profiles[0]?.roles).toBeNull();
+    mocks.members.mockResolvedValue({total:1,memberships:[{$id:"membership-a",teamId:"team-a",userId:"staff-a",confirm:true,roles:["recruiter"]}]});
+    expect((await listStaffProfiles())?.profiles[0]?.roles).toEqual(["recruiter"]);
   });
 });

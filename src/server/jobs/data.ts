@@ -17,7 +17,7 @@ import { providerCode } from "@/server/auth/resolve";
 
 const leadLink=z.object({$id:id,teamId:id,ownerId:id,status:z.literal("converted"),organizationId:id,convertedRequirementId:id,revision:z.number().int().min(1).max(2147483647)});
 const orgLink=z.object({$id:id,teamId:id,ownerId:id,legitimacyStatus:z.enum(["pending","approved"]),reviewRef:z.string().nullish(),reviewedAt:z.iso.datetime({offset:true}).nullish()});
-const receiptLink=z.object({$id:id,teamId:id,kind:z.literal("professional"),createdProfessionalId:id,linkedJobId:id,status:z.enum(["received","pending_review"])});
+const receiptLink=z.object({$id:id,teamId:id,kind:z.literal("professional"),createdProfessionalId:id,linkedJobId:id,portalUserId:id.nullish(),status:z.enum(["received","pending_review"])});
 export const jobPermission=(actor:StaffIdentity,action:Action,row:{teamId:string;ownerId?:string|null})=>row.teamId===actor.teamId&&authorize(actor,action,{confirmedTeamAccess:true,assignedTo:row.ownerId??undefined,jobApproved:true});
 export async function jobsActor(){
   const config=getJobsConfig(process.env);
@@ -77,9 +77,11 @@ export class JobData{
     const job=await this.job(application.jobId);
     check(job.ownerId===application.ownerId&&jobPermission(actor,"application.read",job));
     const parent=await this.jobParent(job);
-    const data=new Data(this.db,actor,this.tx),candidate=await data.candidate(application.professionalId);
-    const receipt=await this.get("intake_submissions",application.intakeSubmissionId,receiptLink,["$id","teamId","kind","createdProfessionalId","linkedJobId","status"]);
-    check(receipt.createdProfessionalId===candidate.$id&&receipt.linkedJobId===job.$id&&application.$id===stableRowId("application:"+receipt.$id));
+    const data=new Data(this.db,actor,this.tx);
+    const receipt=await this.get("intake_submissions",application.intakeSubmissionId,receiptLink);
+    check(receipt.createdProfessionalId===application.professionalId&&receipt.linkedJobId===job.$id&&application.$id===stableRowId("application:"+receipt.$id));
+    const candidate=await data.candidateForWorkflow(application.professionalId,application);
+    check((receipt.portalUserId??null)===(candidate.portalUserId??null));
     let submission=null;
     if(application.convertedSubmissionId){
       const s=await data.submission(application.convertedSubmissionId);

@@ -1,0 +1,74 @@
+{
+  "version": 8,
+  "tables": [
+    {
+      "id": "professionals",
+      "columns": [
+        {
+          "key": "portalUserId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "team_portal",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "portalUserId"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "employer_leads",
+      "columns": [
+        {
+          "key": "portalUserId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "team_portal",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "portalUserId"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "intake_submissions",
+      "columns": [
+        {
+          "key": "portalUserId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "publicJobTitle",
+          "type": "varchar",
+          "size": 120,
+          "required": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "team_portal",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "portalUserId"
+          ]
+        }
+      ]
+    }
+  ]
+}

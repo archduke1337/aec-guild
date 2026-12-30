@@ -3,12 +3,12 @@ import {createHash} from "node:crypto";
 import {getAuthConfig,readRuntimeConfig} from "@/config/appwrite-env";
 import {establishIdentity} from "@/domains/identity/staff";
 import {matchesInvite,activationSchema,inviteInput} from "@/server/auth/invites";
-import {profileInput,resolvePortal,updatePortal} from "@/server/portals/session";
-const mocks=vi.hoisted(()=>({get:vi.fn(),getSession:vi.fn(),getRow:vi.fn(),createRow:vi.fn(),updateRow:vi.fn()}));
+import {profileInput,resolvePortal,updatePortal,reservePortalAccount} from "@/server/portals/session";
+const mocks=vi.hoisted(()=>({get:vi.fn(),getSession:vi.fn(),getRow:vi.fn(),createRow:vi.fn(),updateRow:vi.fn(),deleteRow:vi.fn()}));
 vi.mock("server-only",()=>({}));
 vi.mock("@/server/appwrite/clients",()=>({
   createSessionClient:()=>({account:{get:mocks.get,getSession:mocks.getSession}}),
-  createRuntimeClient:()=>({databaseId:"db",tables:{getRow:mocks.getRow,createRow:mocks.createRow,updateRow:mocks.updateRow}}),
+  createRuntimeClient:()=>({databaseId:"db",tables:{getRow:mocks.getRow,createRow:mocks.createRow,updateRow:mocks.updateRow,deleteRow:mocks.deleteRow}}),
 }));
 vi.mock("next/headers",()=>({cookies:async()=>({get:()=>undefined})}));
 const env={APPWRITE_ENDPOINT:"https://provider.example.invalid/v1",APPWRITE_PROJECT_ID:"synthetic",APPWRITE_API_KEY:"synthetic-service-key",APP_BASE_URL:"https://guild.example.invalid",APPWRITE_REQUIRE_MFA:"false",VERCEL:"1",VERCEL_ENV:"production"};
@@ -54,9 +54,9 @@ describe("portal UID-bound ABAC",()=>{
     expect(await resolvePortal("secret","employer")).toBeNull();
   });
   it("denies staff and inconsistent provider session UID without profile writes",async()=>{
-    mocks.getRow.mockResolvedValue(row);expect(await resolvePortal("secret","candidate",true)).toBeNull();
+    mocks.getRow.mockResolvedValue(row);expect(await resolvePortal("secret","candidate")).toBeNull();
     mocks.getSession.mockResolvedValue({userId:"other",expire:new Date(Date.now()+60000).toISOString()});
-    expect(await resolvePortal("secret","candidate",true)).toBeNull();expect(mocks.createRow).not.toHaveBeenCalled();
+    expect(await resolvePortal("secret","candidate")).toBeNull();expect(mocks.createRow).not.toHaveBeenCalled();
   });
   it("rejects supplied identity or role, writes only to own existing profile",async()=>{
     expect(profileInput.safeParse({displayName:"Synthetic",headline:"BIM",city:"Pune",kind:"employer"}).success).toBe(false);
@@ -64,5 +64,29 @@ describe("portal UID-bound ABAC",()=>{
     expect(mocks.updateRow).toHaveBeenCalledWith({databaseId:"db",tableId:"portal_profiles",rowId:"u",permissions:[],data:{displayName:"Synthetic",headline:"BIM",city:"Pune"}});
     expect(await updatePortal("secret","employer",{displayName:"Synthetic",headline:"BIM",city:"Pune"})).toBe(false);
     expect(mocks.updateRow).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("durable portal registration intent",()=>{
+  it("never creates a role on login for an unlinked existing account",async()=>{
+    mocks.getRow.mockRejectedValue({code:404});
+    expect(await resolvePortal("secret","candidate")).toBeNull();
+    expect(await resolvePortal("secret","employer")).toBeNull();
+    expect(mocks.createRow).not.toHaveBeenCalled();
+  });
+  it("reserves a role by UID before Auth, allowing login retry after account creation",async()=>{
+    mocks.createRow.mockImplementation(async({rowId,data}: {rowId:string;data:Record<string,unknown>})=>({$id:rowId,...data,$permissions:[]}));
+    const create=vi.fn(async(userId:string)=>({$id:userId}));
+    const uid=await reservePortalAccount("candidate","Synthetic",create);
+    expect(create).toHaveBeenCalledWith(uid);
+    expect(mocks.createRow.mock.invocationCallOrder[0]).toBeLessThan(create.mock.invocationCallOrder[0]);
+    expect(mocks.createRow.mock.calls[0][0].data).toEqual({authUserId:uid,kind:"candidate",displayName:"Synthetic"});
+  });
+  it("cleans up known creation conflict but retains role reservation on uncertain outcome",async()=>{
+    mocks.createRow.mockImplementation(async({rowId,data}: {rowId:string;data:Record<string,unknown>})=>({$id:rowId,...data,$permissions:[]}));
+    await expect(reservePortalAccount("employer","Synthetic",async()=>{throw {code:409};})).rejects.toEqual({code:409});
+    expect(mocks.deleteRow).toHaveBeenCalledTimes(1);
+    await expect(reservePortalAccount("employer","Synthetic",async()=>{throw Error("timeout");})).rejects.toThrow("timeout");
+    expect(mocks.deleteRow).toHaveBeenCalledTimes(1);
   });
 });

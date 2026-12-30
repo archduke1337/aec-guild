@@ -18,6 +18,12 @@ export const appwriteRuntimeConfig = appwritePublicConfig.extend({
   APPWRITE_RUNTIME_API_KEY: z.string().trim().min(1),
 });
 
+/** Validate raw inputs before normalization can overwrite legacy keys. */
+export function credentialConflict(input:Record<string,string|undefined>){
+  const shared=input.APPWRITE_API_KEY?.trim();
+  return !!shared && [input.APPWRITE_AUTH_API_KEY,input.APPWRITE_RUNTIME_API_KEY].some(k=>k?.trim()&&k.trim()!==shared);
+}
+
 /** Single service-key mode is an explicit deployment choice. Never infer it
  * from two accidentally identical legacy credentials. */
 export function normalizeAppwriteEnv(input:Record<string,string|undefined>){
@@ -36,6 +42,7 @@ export function normalizeAppwriteEnv(input:Record<string,string|undefined>){
 }
 
 export function readRuntimeConfig(input: Record<string, string | undefined>) {
+  if(credentialConflict(input))throw new Error("Invalid Appwrite configuration: conflicting service credentials");
   const result = appwriteRuntimeConfig.safeParse(normalizeAppwriteEnv(input));
   if (!result.success) {
     // Only names of missing/invalid variables, never their values.
@@ -65,7 +72,7 @@ export const appwriteAuthConfig = appwriteRuntimeConfig.extend({
 /** Auth is opt-in; disabled or incomplete configuration never opens an auth path. */
 export function getAuthConfig(input: Record<string, string | undefined>) {
   const shared=input.APPWRITE_API_KEY?.trim();
-  if(shared && [input.APPWRITE_AUTH_API_KEY,input.APPWRITE_RUNTIME_API_KEY].some(k=>k?.trim()&&k.trim()!==shared))return null;
+  if(credentialConflict(input))return null;
   input=normalizeAppwriteEnv(input);
   if(input.APPWRITE_AUTH_ENABLED!=="true")return null;
   const parsed = appwriteAuthConfig.safeParse(input);

@@ -1,26 +1,12 @@
-export const leadTransitions = {
-  new: ["contacted", "closed", "spam"],
-  contacted: ["qualified", "closed", "spam"],
-  qualified: ["converted", "closed", "spam"],
-  converted: [],
-  closed: [],
-  spam: [],
-} as const;
-export const submissionTransitions = {
-  sourced: ["screened", "rejected", "withdrawn"],
-  screened: ["shortlisted", "rejected", "withdrawn"],
-  shortlisted: ["introduced", "rejected", "withdrawn"],
-  introduced: ["interviewing", "rejected", "withdrawn"],
-  interviewing: ["offer", "rejected", "withdrawn"],
-  offer: ["hired", "rejected", "withdrawn"],
-  hired: [],
-  rejected: [],
-  withdrawn: [],
-} as const;
-export type LeadState = keyof typeof leadTransitions;
-export type SubmissionState = keyof typeof submissionTransitions;
-function allowed<T extends string>(transitions: Readonly<Record<T, readonly string[]>>, from: T, to: T) {
-  return transitions[from]?.includes(to) ?? false;
-}
-export const canTransitionLead = (from: LeadState, to: LeadState) => allowed(leadTransitions, from, to);
-export const canTransitionSubmission = (from: SubmissionState, to: SubmissionState) => allowed(submissionTransitions, from, to);
+/** Compatibility exports: commands and tests use the same authoritative graph.
+ * Dedicated commands (conversion, introduction, scheduling) intentionally
+ * aren't ordinary stage transitions.
+ */
+import { allows, transitions, type LeadStatus, type SubmissionStage } from "./contracts";
+
+export const leadTransitions = transitions.lead;
+export const submissionTransitions = transitions.submission;
+export type LeadState = LeadStatus;
+export type SubmissionState = SubmissionStage;
+export const canTransitionLead = (from: LeadState, to: LeadState) => allows("lead", from, to);
+export const canTransitionSubmission = (from: SubmissionState, to: SubmissionState) => allows("submission", from, to);
