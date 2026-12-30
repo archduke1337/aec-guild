@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 const WINDOW_MS = 10 * 60 * 1000;
 const limits={
   login:[60,8],mfa:[40,8],recovery:[40,3],reset:[40,8],intake:[120,5],
-  portal_login:[120,8],portal_save:[300,30],portal_intake:[120,8],staff_invite:[40,8],
+  portal_login:[120,8],portal_save:[300,30],portal_intake:[120,8],portal_privacy:[120,12],org_access:[40,12],staff_invite:[40,8],
 } as const;
 export type RatePurpose=keyof typeof limits;
 export function rateWindow(secret: string, scope: "global" | "account", email: string, now=Date.now(), purpose:RatePurpose="login") {

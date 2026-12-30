@@ -3,8 +3,11 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { ID, Query } from "node-appwrite";
 import { z } from "zod";
 import { createRuntimeClient } from "@/server/appwrite/clients";
-import { staffProfileSchema, appwriteId } from "@/domains/identity/staff";
+import { staffProfileSchema, appwriteId,type StaffIdentity } from "@/domains/identity/staff";
 import { providerCode } from "./resolve";
+import { getStaffLifecycleConfig } from "@/config/account-governance-env";
+import { issueReservedStaffInvite } from "./staff-provisioning";
+import { withStaffLifecycleLock } from "./staff-lifecycle-lock";
 import { getAuthConfig } from "@/config/appwrite-env";
 
 export const inviteRoles = ["manager","recruiter","verifier","publisher","finance"] as const;
@@ -16,7 +19,11 @@ export function matchesInvite(code:string,storedHash:string,expiresAt:string,now
   return /^[a-f0-9]{64}$/.test(storedHash)&&Number.isFinite(Date.parse(expiresAt))&&Date.parse(expiresAt)>now&&timingSafeEqual(Buffer.from(hash(code),"hex"),Buffer.from(storedHash,"hex"));
 }
 
-export async function issueStaffInvite(data:z.infer<typeof inviteInput>,teamId:string){
+export async function issueStaffInvite(data:z.infer<typeof inviteInput>,teamId:string,actor?:StaffIdentity){
+  if(getStaffLifecycleConfig(process.env)){
+    if(!actor||actor.teamId!==teamId)throw Error("Denied");
+    return issueReservedStaffInvite(createRuntimeClient(),actor,data);
+  }
   const {users,teams,tables,databaseId}=createRuntimeClient();
   const existing=await users.list({queries:[Query.equal("email",data.email),Query.limit(1)]});
   if(existing.total!==0)throw Error("Existing account");
@@ -29,7 +36,7 @@ export async function issueStaffInvite(data:z.infer<typeof inviteInput>,teamId:s
   return {code,expiresAt};
 }
 
-export async function activateStaff(code:string,password:string){
+async function activateStaffCore(code:string,password:string){
   const config=getAuthConfig(process.env);
   if(!config||!process.env.APPWRITE_API_KEY||!activationInput.safeParse({code,password,confirm:password}).success)return false;
   const userId=code.slice(0,code.lastIndexOf("."));
@@ -40,8 +47,8 @@ export async function activateStaff(code:string,password:string){
     if(invite.$id!==userId||invite.$permissions.length||!matchesInvite(code,invite.codeHash,invite.expiresAt))return false;
     const user=await users.get({userId});
     const membership=await teams.listMemberships({teamId,queries:[Query.equal("userId",userId),Query.limit(2)]});
-    const profile=staffProfileSchema.safeParse(await tables.getRow({databaseId,tableId:"staff_profiles",rowId:userId}));
-    if(!user.status||user.$id!==userId||!profile.success||profile.data.authUserId!==userId||profile.data.$id!==userId||profile.data.teamId!==teamId||profile.data.operatorEnrolled===true||membership.total!==1||membership.memberships.length!==1||!membership.memberships[0].confirm||membership.memberships[0].userId!==userId||membership.memberships[0].teamId!==teamId||!membership.memberships[0].roles.some(r=>r==="owner"||(inviteRoles as readonly string[]).includes(r)))return false;
+    const rawProfile=await tables.getRow({databaseId,tableId:"staff_profiles",rowId:userId}),profile=staffProfileSchema.safeParse(rawProfile);
+    if(!user.status||user.$id!==userId||!profile.success||profile.data.authUserId!==userId||profile.data.$id!==userId||profile.data.teamId!==teamId||profile.data.active||!Array.isArray(rawProfile.$permissions)||rawProfile.$permissions.length||profile.data.operatorEnrolled===true||membership.total!==1||membership.memberships.length!==1||!membership.memberships[0].confirm||membership.memberships[0].userId!==userId||membership.memberships[0].teamId!==teamId||!membership.memberships[0].roles.some(r=>r==="owner"||(inviteRoles as readonly string[]).includes(r)))return false;
     // Unique claim ensures only one concurrent redeemer can continue, even if
     // the provider treats repeated DELETE as idempotent. The claim contains
     // no code and expires through the existing rate-bucket pruning operation.
@@ -53,4 +60,18 @@ export async function activateStaff(code:string,password:string){
     await tables.updateRow({databaseId,tableId:"staff_profiles",rowId:userId,data:{active:true,operatorEnrolled:true},permissions:[]});
     return true;
   }catch(error){if([401,403,404,409].includes(providerCode(error)??0))return false;throw error;}
+}
+
+/** Preserve the account-only pilot before v9; after its attestation is set,
+ * activation and replacement share one target UID lock. */
+export async function activateStaff(code:string,password:string){
+  const cfg=getStaffLifecycleConfig(process.env);
+  if(!cfg)return activateStaffCore(code,password);
+  if(!activationInput.safeParse({code,password,confirm:password}).success)return false;
+  const userId=code.slice(0,code.lastIndexOf("."));
+  const db=createRuntimeClient();
+  // Prove possession before obtaining a durable lock; core repeats this check under the lock.
+  try{const prior=await db.tables.getRow({databaseId:db.databaseId,tableId:"staff_invites",rowId:userId});if(prior.$id!==userId||!Array.isArray(prior.$permissions)||prior.$permissions.length||!matchesInvite(code,prior.codeHash,prior.expiresAt))return false;}catch(e){if(providerCode(e)===404)return false;throw e;}
+  const result=await withStaffLifecycleLock(db,cfg.APPWRITE_STAFF_TEAM_ID,userId,"activate",()=>activateStaffCore(code,password));
+  return result.kind==="ok"&&result.value;
 }

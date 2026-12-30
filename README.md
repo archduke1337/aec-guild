@@ -1,6 +1,6 @@
 # AEC Guild
 
-Specialist AEC recruitment platform, built by Zocav. Phase 8 audit remediation, not production-ready.
+Specialist AEC recruitment platform, built by Zocav. Phase 9 account governance remediation, not production-ready.
 
 ## Stack
 
@@ -104,3 +104,10 @@ See [remediation register and release checklist](docs/PHASE_EIGHT_REMEDIATION.md
 [account routes](docs/ACCOUNT_PORTALS.md). Schema v8 adds UID-bound portal
 onboarding and applications, owner staff lifecycle controls and system readiness.
 All new recruitment writes remain default-closed; no live migration or release.
+
+## Phase 9 account governance
+
+See [account governance and staff lifecycle](docs/PHASE_NINE_ACCOUNT_GOVERNANCE.md).
+Additive schema v9 supports explicit employer organization memberships,
+self-service consent withdrawal and serialized staff access lifecycle. All new
+release attestations default false; no production migration or deployment.

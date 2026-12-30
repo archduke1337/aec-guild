@@ -16,6 +16,11 @@ export function manageableStaff(actor:StaffIdentity,targetId:string,membership:u
   return authorize(actor,"staff.manage")&&actor.userId!==targetId&&member.success&&member.data.confirm&&member.data.teamId===actor.teamId&&member.data.userId===targetId&&
     !member.data.roles.includes("owner")&&member.data.roles.some(role=>staffRoles.some(r=>r===role));
 }
+export async function canManageStaffTarget(db:DB,actor:StaffIdentity,userId:string){
+  if(!authorize(actor,"staff.manage")||actor.userId===userId)return false;
+  const found=await db.teams.listMemberships({teamId:actor.teamId,queries:[Query.equal("userId",userId),Query.limit(2)],total:true});
+  return found.total===1&&found.memberships.length===1&&manageableStaff(actor,userId,found.memberships[0]);
+}
 export async function setStaffStatus(db:DB,actor:StaffIdentity,input:z.infer<typeof statusInput>){
   if(!authorize(actor,"staff.manage")||actor.userId===input.userId)return "denied" as const;
   const {tables,users,teams,databaseId}=db,userId=input.userId;
@@ -33,7 +38,7 @@ export async function setStaffStatus(db:DB,actor:StaffIdentity,input:z.infer<typ
       // Don't use status management to bypass invitation or account enrollment.
       if(active){
         const user=await users.get({userId});
-        if(user.$id!==userId||!user.status||(!user.emailVerification&&p.data.operatorEnrolled!==true)){
+        if(user.$id!==userId||!user.status||(p.data.operatorEnrolled===false||(!user.emailVerification&&p.data.operatorEnrolled!==true))){
           await tables.updateTransaction({transactionId:tx,rollback:true});return "denied" as const;
         }
       }

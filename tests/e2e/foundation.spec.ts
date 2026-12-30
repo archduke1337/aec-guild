@@ -134,3 +134,14 @@ test("account portal HTTP release gates",async({request})=>{
   }
   expect((await request.post("/api/v1/portal/employer/apply/unknown",{data:{}})).status()).toBe(404);
 });
+
+test("account governance HTTP release gates",async({request})=>{
+  for(const [path,location] of [["/portal/candidate/privacy","/portal/candidate/login"],["/portal/employer/privacy","/portal/employer/login"],["/portal/employer/organizations","/portal/employer/login"],["/workspace/organizations/unknown/access","/workspace/login"]]){
+    const res=await request.get(path,{maxRedirects:0});expect(res.status()).toBe(307);expect(res.headers().location).toContain(location);
+  }
+  expect((await request.get("/portal/candidate/organizations")).status()).toBe(404);
+  for(const path of ["/api/v1/portal/candidate/privacy","/api/v1/portal/employer/privacy","/api/v1/staff/organization-access","/api/v1/staff/lifecycle"]){
+    const res=await request.post(path,{data:{}});expect(res.status()).toBe(503);expect(res.headers()["cache-control"]).toContain("no-store");
+  }
+  expect((await request.post("/api/v1/portal/unknown/privacy",{data:{}})).status()).toBe(404);
+});

@@ -1,3 +1,4 @@
+import {getPortalPrivacyConfig,getOrganizationAccessConfig,getOrganizationGovernanceConfig,getStaffLifecycleConfig} from "./account-governance-env";
 import {getAuthConfig} from "./appwrite-env";
 import {getIntakeConfig} from "./intake-env";
 import {getPortalIntakeConfig,getPortalApplicationConfig,getPortalReadConfig} from "./portal-env";
@@ -12,6 +13,10 @@ export function releaseStatus(env:Record<string,string|undefined>){
     {name:"Account authentication",enabled:!!auth,blocker:"Appwrite credentials / authentication configuration"},
     {name:"Guest intake",enabled:!!getIntakeConfig(env),blocker:"Intake staging, consent, challenge and outbox gates"},
     {name:"Account-linked recruitment",enabled:!!getPortalIntakeConfig(env),blocker:"Schema v8 / portal staging and intake gates"},
+    {name:"Staff lifecycle management",enabled:!!getStaffLifecycleConfig(env),blocker:"Staff lifecycle v9 staging attestation"},
+    {name:"Portal consent withdrawal",enabled:!!getPortalPrivacyConfig(env),blocker:"Portal privacy staging attestation"},
+    {name:"Employer organization access",enabled:!!getOrganizationAccessConfig(env),blocker:"Schema v9, organization staging and recruitment gates"},
+    {name:"Organization access revocation",enabled:!!getOrganizationGovernanceConfig(env),blocker:"Organization governance staging attestation"},
     {name:"Account status tracking",enabled:!!getPortalReadConfig(env),blocker:"Schema v8 / portal staging attestation"},
     {name:"Recruitment / ATS",enabled:!!getRecruitmentConfig(env),blocker:"Recruitment staging and authentication gates"},
     {name:"Job management",enabled:!!job,blocker:"Jobs staging / recruitment gates"},
