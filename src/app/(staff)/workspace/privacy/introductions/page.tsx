@@ -9,8 +9,8 @@ export default async function Page({searchParams}:{searchParams:Promise<{page?:s
   if(!result)notFound();
   return <section><Link prefetch={false} className="text-sm underline" href="/workspace/privacy">Back to privacy</Link>
     <h1 className="mt-5 text-3xl font-semibold">Employer-specific consent withdrawals</h1>
-    <p className="mt-3 text-sm text-[#566560]">Match an independently verified withdrawal request with the retained submission and consent reference. This view deliberately excludes candidate and employer personal details, even when normal processing consent is absent. Revocation does not change hiring history or recall an external disclosure.</p>
-    {result.rows.length?<ul className="mt-6 space-y-4">{result.rows.map(r=><li key={r.id} className="rounded-md border border-[#d8dfd8] bg-white p-4">
+    <p className="mt-3 text-sm text-guild-muted">Match an independently verified withdrawal request with the retained submission and consent reference. This view deliberately excludes candidate and employer personal details, even when normal processing consent is absent. Revocation does not change hiring history or recall an external disclosure.</p>
+    {result.rows.length?<ul className="mt-6 space-y-4">{result.rows.map(r=><li key={r.id} className="rounded-md border border-guild-line bg-white p-4">
       <h2 className="break-all font-semibold">Submission {r.id}</h2>
       <p className="mt-2 break-all text-sm">Candidate reference {r.professionalId} · Mandate {r.requirementId}</p>
       <p className="mt-2 text-sm capitalize">{r.stage} · {r.status} · expires {new Date(r.expiresAt).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"})}</p>

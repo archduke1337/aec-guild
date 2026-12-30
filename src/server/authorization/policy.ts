@@ -17,7 +17,7 @@ export type Scope = {
   evidenceApproved?: boolean;
   jobApproved?: boolean;
 };
-export type Action = "workspace.enter" | "staff.manage" | "lead.read" | "lead.update" | "professional.read" | "recruitment.manage" | "recruitment.read" | "consent.manage" | "inquiry.read" | "evidence.read" | "verification.complete" | "candidate.share" | "job.publish" | "job.read" | "job.draft" | "job.approve" | "job.close" | "application.read" | "application.update" | "verification.read" | "verification.assign" | "verification.review" | "notifications.read";
+export type Action = "workspace.enter" | "staff.manage" | "lead.read" | "lead.update" | "professional.read" | "recruitment.manage" | "recruitment.read" | "consent.manage" | "inquiry.read" | "inquiry.update" | "evidence.read" | "verification.complete" | "candidate.share" | "job.publish" | "job.read" | "job.draft" | "job.approve" | "job.close" | "application.read" | "application.update" | "verification.read" | "verification.assign" | "verification.review" | "notifications.read" | "commercial.read" | "commercial.confirm" | "commercial.invoice" | "commercial.payment";
 
 export function authorize(actor: Actor | null, action: Action, scope: Scope = {}): boolean {
   if (!actor?.active || !actor.userId) return false;
@@ -30,7 +30,8 @@ export function authorize(actor: Actor | null, action: Action, scope: Scope = {}
     case "staff.manage": return has("owner");
     case "recruitment.manage":
     case "consent.manage":
-    case "inquiry.read": return team && has("manager");
+    case "inquiry.read":
+    case "inquiry.update": return team && has("manager");
     case "recruitment.read":
     case "professional.read":
     case "lead.read":
@@ -42,6 +43,10 @@ export function authorize(actor: Actor | null, action: Action, scope: Scope = {}
     case "verification.review": return team && has("verifier")&&assigned&&scope.consentValid===true;
     case "verification.complete": return team && has("verifier") && assigned && scope.evidenceApproved === true && scope.consentValid === true;
     case "candidate.share": return recruitmentScope && scope.consentValid === true && scope.employerApproved === true && scope.mandateActive === true;
+    case "commercial.read": return team && has("manager","finance");
+    case "commercial.confirm": return team && has("manager");
+    case "commercial.invoice":
+    case "commercial.payment": return team && has("finance");
     case "job.read": return team && (has("publisher") || recruitmentScope);
     case "job.draft":
     case "application.read":

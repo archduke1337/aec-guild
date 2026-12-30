@@ -17,7 +17,7 @@ export default async function Page({params}:{params:Promise<{kind:string}>}){
     <Link className="text-sm underline" href={root}>Back to dashboard</Link>
     <h1 className="mt-6 text-3xl font-semibold">{candidate?"Join the talent network":"Submit a hiring requirement"}</h1>
     {!cfg?<p className="mt-5 rounded-lg border p-5">Account-linked recruitment is not open yet. Your account remains available.</p>:registered?<p className="mt-5 rounded-lg border p-5">You already have a linked recruitment profile. View its status from your dashboard; do not create a second registration.</p>:<div className="mt-6">
-      <p className="mb-4 text-sm text-[#566560]">This submission will be linked to your signed-in account. We do not automatically claim existing guest records by email.</p>
+      <p className="mb-4 text-sm text-guild-muted">This submission will be linked to your signed-in account. We do not automatically claim existing guest records by email.</p>
       <IntakeForm kind={candidate?"professional":"employer"} account={{kind:kind.data,email:actor.email}} policyVersion={cfg.AEC_CONSENT_POLICY_VERSION} policyUrl={cfg.AEC_CONSENT_POLICY_URL} siteKey={cfg.TURNSTILE_SITE_KEY}/>
     </div>}
   </main>;

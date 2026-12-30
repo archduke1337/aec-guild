@@ -36,7 +36,7 @@ export function TurnstileWidget({siteKey,action,onToken,reset}:{siteKey:string;a
   return <div className="space-y-2">
     <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onReady={()=>setReady(true)} onError={()=>{setFailed(true);onToken(null);}}/>
     <div ref={container} className="min-h-[65px] w-full" aria-label="Spam prevention verification"/>
-    {failed&&<p role="status" className="text-sm text-[#6c3828]">Verification could not load or expired. <button type="button" className="underline" onClick={()=>{if(widget.current)window.turnstile?.reset(widget.current);else window.location.reload();setFailed(false);}}>Try again</button>.</p>}
-    {!ready&&!failed&&<p className="text-sm text-[#566560]">Loading verification…</p>}
+    {failed&&<p role="status" className="text-sm text-guild-warning">Verification could not load or expired. <button type="button" className="underline" onClick={()=>{if(widget.current)window.turnstile?.reset(widget.current);else window.location.reload();setFailed(false);}}>Try again</button>.</p>}
+    {!ready&&!failed&&<p className="text-sm text-guild-muted">Loading verification…</p>}
   </div>;
 }

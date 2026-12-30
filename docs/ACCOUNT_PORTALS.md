@@ -80,7 +80,10 @@ Six staff roles plus the two external portal types (eight in total). An owner
 has staff administration; owner + manager is the initial founder grant.
 Manager handles approved team operations, recruiter assigned records only,
 verifier assigned consented checks, publisher approved jobs only; finance
-can enter its workspace but financial processing is not implemented. Candidate
+can enter its workspace and read/record external invoices and receipts only
+when the separate v10 commercial process and staging gates are enabled.
+Actual placement confirmation is manager-only, with independent finance actor
+for the invoice. Finance has no candidate profile or contact access. Candidate
 and employer can edit their own UID-bound profiles and, after the separately
 gated v8 release, submit and track their own recruitment activity. Manager approval and
 publisher publication are independent actors. No self-service elevation or

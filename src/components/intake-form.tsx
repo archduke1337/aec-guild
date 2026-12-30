@@ -8,9 +8,9 @@ import { intakeSchemas,type IntakeKind } from "@/domains/intake/schemas";
 import { challengeActions } from "@/domains/intake/contracts";
 import { TurnstileWidget } from "./turnstile-widget";
 
-const inputClass="w-full rounded-md border border-[#a9b9b0] bg-white px-3 py-3 text-base text-[#192d29] focus:border-[#326052]";
+const inputClass="w-full rounded-md border border-guild-control bg-white px-3 py-3 text-base text-guild-ink focus:border-guild-accent";
 function Field({id,label,hint,children}:{id:string;label:string;hint?:string;children:ReactNode}){
-  return <div className="min-w-0"><label htmlFor={id} className="mb-2 block text-sm font-semibold text-[#192d29]">{label}</label>{children}{hint&&<p className="mt-1 text-xs text-[#566560]" id={id+"-hint"}>{hint}</p>}</div>;
+  return <div className="min-w-0"><label htmlFor={id} className="mb-2 block text-sm font-semibold text-guild-ink">{label}</label>{children}{hint&&<p className="mt-1 text-xs text-guild-muted" id={id+"-hint"}>{hint}</p>}</div>;
 }
 function TextField({name,label,type="text",required=true,maxLength=120,autoComplete,hint,value}:{name:string;label:string;type?:string;required?:boolean;maxLength?:number;autoComplete?:string;hint?:string;value?:string}){
   return <Field id={name} label={label} hint={hint}><input className={inputClass} id={name} name={name} type={type} required={required} maxLength={maxLength} autoComplete={autoComplete} defaultValue={value} readOnly={value!==undefined} aria-describedby={hint?name+"-hint":undefined}/></Field>;
@@ -77,15 +77,15 @@ export function IntakeForm({kind,policyVersion,policyUrl,siteKey,jobSlug,account
     }catch{setError("We could not confirm your submission. Check your connection and retry without changing your details.");}
     finally{setToken(null);setReset(value=>value+1);submitting.current=false;setBusy(false);}
   }
-  if(receipt)return <section role="status" className="rounded-md border border-[#cbd8cd] bg-white p-6 sm:p-8">
+  if(receipt)return <section role="status" className="rounded-md border border-guild-line bg-white p-6 sm:p-8">
     <h2 className="text-2xl font-semibold tracking-tight">Submission received.</h2>
-    <p className="mt-3 text-sm text-[#566560]">Your details were saved for review. Keep this reference for any follow-up. It does not indicate acceptance, placement or a verified profile.</p>
-    <p className="mt-5 text-xs font-semibold uppercase tracking-wide text-[#566560]">Reference</p>
+    <p className="mt-3 text-sm text-guild-muted">Your details were saved for review. Keep this reference for any follow-up. It does not indicate acceptance, placement or a verified profile.</p>
+    <p className="mt-5 text-xs font-semibold uppercase tracking-wide text-guild-muted">Reference</p>
     <p className="mt-2 break-all font-mono text-sm font-semibold" data-testid="intake-receipt">{receipt}</p>
-    <p className="mt-4 text-sm text-[#566560]">We do not confirm that an email has been sent. For corrections or privacy requests, use the contact form.</p>
+    <p className="mt-4 text-sm text-guild-muted">We do not confirm that an email has been sent. For corrections or privacy requests, use the contact form.</p>
     <Link href={account?"/portal/"+account.kind:"/contact"} className="mt-6 inline-block text-sm underline">{account?"Return to dashboard":"Contact AEC Guild"}</Link>
   </section>;
-  return <form method="post" action={endpoint} onSubmit={submit} className="rounded-md border border-[#d8dfd8] bg-white p-5 sm:p-8" aria-label={jobSlug?"Job application form":titles[kind]+" form"}>
+  return <form method="post" action={endpoint} onSubmit={submit} className="rounded-md border border-guild-line bg-white p-5 sm:p-8" aria-label={jobSlug?"Job application form":titles[kind]+" form"}>
     <fieldset disabled={busy} className="space-y-6">
       <legend className="sr-only">{titles[kind]} details</legend>
       {kind==="employer"?<>
@@ -97,7 +97,7 @@ export function IntakeForm({kind,policyVersion,policyUrl,siteKey,jobSlug,account
           <TextField name="phone" label="Phone number" type="tel" maxLength={20} autoComplete="tel"/>
           <TextField name="city" label="Hiring location"/>
         </div>
-        <div className="border-t border-[#d8dfd8] pt-6">
+        <div className="border-t border-guild-line pt-6">
           <h2 className="mb-4 text-xl font-semibold">Role requirements</h2>
           <div className="grid gap-5 sm:grid-cols-2">
             <SelectField name="discipline" label="Discipline" options={specialisms.map(s=>[s.slug,s.name] as const)}/>
@@ -125,19 +125,19 @@ export function IntakeForm({kind,policyVersion,policyUrl,siteKey,jobSlug,account
           <TextField name="phone" label="Phone (optional)" type="tel" maxLength={20} required={false} autoComplete="tel"/>
           <Field id="category" label="Inquiry type"><select className={inputClass} id="category" name="category" required value={category} onChange={event=>setCategory(event.target.value)}><option value="" disabled>Select an option</option><option value="general">General inquiry / correction</option><option value="hiring">Hiring inquiry</option><option value="privacy_withdrawal">Withdraw consent</option></select></Field>
         </div>
-        {category==="privacy_withdrawal"&&<div className="grid gap-5 sm:grid-cols-2"><TextField name="relatedRef" label="Original submission reference" maxLength={39} hint="Use the reference from your original receipt."/><SelectField name="privacyPurpose" label="Consent to withdraw" options={[["recruitment_processing","Recruitment processing"],["hiring_request_processing","Hiring request processing"],["marketing","Marketing updates"]]}/><p className="text-sm text-[#566560] sm:col-span-2">We will verify your identity before changing a consent record. Submitting this request does not automatically withdraw consent.</p></div>}
+        {category==="privacy_withdrawal"&&<div className="grid gap-5 sm:grid-cols-2"><TextField name="relatedRef" label="Original submission reference" maxLength={39} hint="Use the reference from your original receipt."/><SelectField name="privacyPurpose" label="Consent to withdraw" options={[["recruitment_processing","Recruitment processing"],["hiring_request_processing","Hiring request processing"],["marketing","Marketing updates"]]}/><p className="text-sm text-guild-muted sm:col-span-2">We will verify your identity before changing a consent record. Submitting this request does not automatically withdraw consent.</p></div>}
         <Field id="message" label="Message" hint="Do not include identity documents, passwords or financial information."><textarea className={inputClass+" min-h-28"} id="message" name="message" minLength={10} maxLength={1500} required aria-describedby="message-hint"/></Field>
       </>}
-      <div className="space-y-4 border-t border-[#d8dfd8] pt-6">
+      <div className="space-y-4 border-t border-guild-line pt-6">
         <h2 className="text-xl font-semibold">Your consent</h2>
-        <p className="text-sm leading-relaxed text-[#566560]">Read the <a href={policyUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline">privacy notice</a> (version {policyVersion}) before continuing.</p>
-        <label className="flex items-start gap-3 text-sm leading-relaxed"><input name="consent" type="checkbox" required className="mt-1 size-5 shrink-0 accent-[#326052]"/><span>{jobSlug?"I agree to AEC Guild processing my details to review this application and contact me about recruitment. This does not authorize sharing my profile with an employer.":purposes[kind]} (Required)</span></label>
-        {kind!=="contact"&&<label className="flex items-start gap-3 text-sm leading-relaxed"><input name="marketingConsent" type="checkbox" className="mt-1 size-5 shrink-0 accent-[#326052]"/><span>I would also like to receive marketing updates. (Optional)</span></label>}
+        <p className="text-sm leading-relaxed text-guild-muted">Read the <a href={policyUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline">privacy notice</a> (version {policyVersion}) before continuing.</p>
+        <label className="flex items-start gap-3 text-sm leading-relaxed"><input name="consent" type="checkbox" required className="mt-1 size-5 shrink-0 accent-guild-accent"/><span>{jobSlug?"I agree to AEC Guild processing my details to review this application and contact me about recruitment. This does not authorize sharing my profile with an employer.":purposes[kind]} (Required)</span></label>
+        {kind!=="contact"&&<label className="flex items-start gap-3 text-sm leading-relaxed"><input name="marketingConsent" type="checkbox" className="mt-1 size-5 shrink-0 accent-guild-accent"/><span>I would also like to receive marketing updates. (Optional)</span></label>}
       </div>
     </fieldset>
     <div className="mt-6 space-y-4">
       <TurnstileWidget siteKey={siteKey} action={jobSlug?"job_application":challengeActions[kind]} onToken={onToken} reset={reset}/>
-      {error&&<p role="alert" className="rounded-md border border-[#e1c9bf] bg-[#faf4f1] p-3 text-sm text-[#6c3828]">{error}</p>}
+      {error&&<p role="alert" className="rounded-md border border-guild-warning-line bg-guild-warning-bg p-3 text-sm text-guild-warning">{error}</p>}
       <Button type="submit" isDisabled={busy||!token} className="w-full sm:w-auto">{busy?"Submitting…":kind==="employer"?"Submit requirement":kind==="professional"?(jobSlug?"Submit application":"Submit registration"):"Send inquiry"}</Button>
     </div>
   </form>;

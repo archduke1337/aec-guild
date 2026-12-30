@@ -18,8 +18,8 @@ export default async function Page({params,searchParams}:{params:Promise<{slug:s
   return <section className="mx-auto max-w-5xl px-5 py-12 md:px-10">
     <Link prefetch={false} className="text-sm underline" href={"/jobs/"+job.slug}>Back to opening</Link>
     <h1 className="mt-6 break-words text-4xl font-semibold tracking-tight">Apply — {job.title}</h1>
-    <p className="mt-3 text-[#566560]">{job.city} · {actor?"Apply with your account":"No account required"}</p>
-    {!config?<p className="mt-6 rounded-md border border-[#d8dfd8] bg-white p-5">Applications are temporarily closed.</p>:actor&&portal?<section className="mt-8 space-y-4 rounded-lg border border-[#d8dfd8] bg-white p-6">
+    <p className="mt-3 text-guild-muted">{job.city} · {actor?"Apply with your account":"No account required"}</p>
+    {!config?<p className="mt-6 rounded-md border border-guild-line bg-white p-5">Applications are temporarily closed.</p>:actor&&portal?<section className="mt-8 space-y-4 rounded-lg border border-guild-line bg-white p-6">
       {notice&&<p role="alert" className="text-sm">The application could not be confirmed. Check recruitment eligibility, consent and try again later.</p>}
       {profile?<form action={"/api/v1/portal/candidate/apply/"+job.slug} method="post" className="space-y-4">
         <h2 className="font-semibold">Use your linked recruitment profile</h2>

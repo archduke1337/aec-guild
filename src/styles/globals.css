@@ -3,19 +3,68 @@
 
 :root {
   color-scheme: light;
-  --guild-ink: #192d29;
-  --guild-muted: #566560;
-  --guild-paper: #f7f7f2;
-  --guild-line: #d8dfd8;
-  --guild-accent: #326052;
-  --accent: #326052;
+  /* AEC Guild identity — preserve the supplied rose/ivory artwork; use deeper
+     rose shades for readable controls and text rather than pale brand ink. */
+  --guild-ink: #342429;
+  --guild-muted: #6e4d57;
+  --guild-paper: #fcf7f3;
+  --guild-line: #e6d3d0;
+  --guild-control: #a47e82;
+  --guild-accent: #7d3f4d;
+  --guild-primary: #633742;
+  --guild-rose: #e8b4b3;
+  --guild-ivory: #fff1de;
+  --guild-soft: #f7e7e4;
+  --guild-subtle: #f4e6e2;
+  --guild-on-dark: #f8e3db;
+  --guild-selection: #efd0cf;
+  --guild-warning: #8b514d;
+  --guild-warning-bg: #f9ece5;
+  --guild-warning-line: #deb8a9;
+  /* Map HeroUI's semantic light theme to the very same brand vocabulary. */
+  --background: var(--guild-paper);
+  --foreground: var(--guild-ink);
+  --surface: #fff;
+  --surface-foreground: var(--guild-ink);
+  --overlay: #fff;
+  --overlay-foreground: var(--guild-ink);
+  --default: var(--guild-soft);
+  --default-foreground: var(--guild-ink);
+  --muted: var(--guild-muted);
+  --separator: var(--guild-line);
+  --border: var(--guild-line);
+  --field-background: #fff;
+  --field-foreground: var(--guild-ink);
+  --field-placeholder: var(--guild-muted);
+  --field-border: var(--guild-control);
+  --focus: var(--guild-accent);
+  --link: var(--guild-accent);
+  --accent: var(--guild-accent);
   --accent-foreground: #fff;
-  --radius: 0.5rem;
+  --radius: 0.625rem;
 }
-
+@theme inline {
+  --color-guild-ink: var(--guild-ink);
+  --color-guild-muted: var(--guild-muted);
+  --color-guild-paper: var(--guild-paper);
+  --color-guild-line: var(--guild-line);
+  --color-guild-control: var(--guild-control);
+  --color-guild-accent: var(--guild-accent);
+  --color-guild-primary: var(--guild-primary);
+  --color-guild-rose: var(--guild-rose);
+  --color-guild-ivory: var(--guild-ivory);
+  --color-guild-soft: var(--guild-soft);
+  --color-guild-subtle: var(--guild-subtle);
+  --color-guild-on-dark: var(--guild-on-dark);
+  --color-guild-selection: var(--guild-selection);
+  --color-guild-warning: var(--guild-warning);
+  --color-guild-warning-bg: var(--guild-warning-bg);
+  --color-guild-warning-line: var(--guild-warning-line);
+}
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--guild-paper); color: var(--guild-ink); font-family: Arial, Helvetica, sans-serif; }
+.brand-serif { font-family: Georgia, "Times New Roman", serif; }
 a, button, input, select, textarea { -webkit-tap-highlight-color: transparent; }
-:focus-visible { outline: 2px solid #326052; outline-offset: 4px; }
-::selection { background: #b9d3c5; color: #192d29; }
+:focus-visible { outline: 2px solid var(--guild-accent); outline-offset: 4px; }
+::selection { background: var(--guild-selection); color: var(--guild-ink); }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }

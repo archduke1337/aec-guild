@@ -127,3 +127,36 @@ export async function withdrawConsent(requestId:string,method:VerificationMethod
     return event.$id===withdrawalId&&event.teamId===actor.teamId&&event.status==="withdrawn"&&event.eventOf===grantId&&event.verificationRef===requestId&&request.$id===requestId&&request.teamId===actor.teamId&&request.status==="closed"?"withdrawn" as const:"unconfirmed" as const;
   }catch{return "unconfirmed" as const;}
 }
+
+export const inquiryInput=z.strictObject({requestId:appwriteId,current:z.enum(["new","in_progress"]),target:z.enum(["in_progress","closed"]),attested:z.literal(true)}).refine(c=>c.current==="new"?c.target==="in_progress":c.target==="closed");
+export type InquiryCommand=z.infer<typeof inquiryInput>;
+/** Operational contact queue only. A privacy withdrawal can never be closed
+ * through this generic status transition. Persist the audit with the row. */
+export async function progressInquiry(db:DataAccess,actor:StaffIdentity,input:InquiryCommand){
+  const parsed=inquiryInput.safeParse(input);
+  if(!parsed.success)return "invalid" as const;
+  if(!authorize(actor,"inquiry.update",{confirmedTeamAccess:true}))return "denied" as const;
+  const {requestId,current,target}=parsed.data;
+  let tx:string|undefined,attempted=false;
+  const auditId=stableRowId(JSON.stringify(["inquiry-state-v1",actor.teamId,requestId,target]));
+  const readOutcome=async()=>{
+    const row=await readRequest(db,requestId,actor.teamId);
+    if(!row||row.category==="privacy_withdrawal"||row.status!==target)return false;
+    const event=await db.tables.getRow({databaseId:db.databaseId,tableId:"audit_logs",rowId:auditId});
+    return event.$id===auditId&&event.resourceId===requestId&&event.actorId===actor.userId&&event.action==="inquiry."+target&&event.outcome==="allowed";
+  };
+  try{
+    tx=(await db.tables.createTransaction({ttl:120})).$id;if(!tx)throw Error("Missing transaction");
+    const row=await readRequest(db,requestId,actor.teamId,tx);
+    if(!row||row.category==="privacy_withdrawal"||row.status!==current){
+      await db.tables.updateTransaction({transactionId:tx,rollback:true});
+      return "denied" as const;
+    }
+    await db.tables.updateRow({databaseId:db.databaseId,tableId:"contact_inquiries",rowId:requestId,transactionId:tx,permissions:[],data:{status:target}});
+    await db.tables.createRow({databaseId:db.databaseId,tableId:"audit_logs",rowId:auditId,transactionId:tx,permissions:[],data:{actorType:"staff",actorId:actor.userId,action:"inquiry."+target,resourceType:"contact_inquiry",resourceId:requestId,outcome:"allowed",correlationId:randomUUID(),occurredAt:new Date().toISOString()}});
+    attempted=true;await db.tables.updateTransaction({transactionId:tx,commit:true});
+  }catch{
+    if(tx&&!attempted)try{await db.tables.updateTransaction({transactionId:tx,rollback:true});}catch{/* TTL expiry */}
+  }
+  try{return await readOutcome()?"inquiry-updated" as const:"unconfirmed" as const;}catch{return "unconfirmed" as const;}
+}

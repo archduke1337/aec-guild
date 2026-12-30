@@ -1,0 +1,11 @@
+import Link from "next/link";
+import {notFound} from "next/navigation";
+import {listCommercialCases} from "@/server/commercial/views";
+import {formatRupees} from "@/domains/commercial/contracts";
+export const metadata={title:"Commercial records"};
+export default async function Page({searchParams}:{searchParams:Promise<{page?:string}>}){
+  const raw=(await searchParams).page,result=await listCommercialCases(typeof raw==="string"&&/^\d{1,3}$/.test(raw)?Number(raw):1);if(!result)notFound();
+  return <section><h1 className="text-3xl font-semibold tracking-tight">Commercial records</h1><p className="mt-3 text-sm text-guild-muted">Confirmed joining and external invoice/receipt records. No payments are collected here; amounts are recorded from verified external evidence.</p>
+  {result.rows.length?<div className="mt-6 space-y-3">{result.rows.map(r=><Link key={r.id} prefetch={false} href={"/workspace/commercial/"+r.id} className="block rounded-lg border border-guild-line bg-white p-4 hover:border-guild-accent"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold break-words">{r.organization} · {r.mandate}</h2><span className="rounded bg-guild-soft px-2 py-1 text-xs capitalize">{r.status.replaceAll("_"," ")}</span></div><dl className="mt-3 grid gap-2 text-sm sm:grid-cols-3"><div><dt className="text-guild-muted">Agreed fee</dt><dd className="font-semibold">{formatRupees(r.feePaise)}</dd></div><div><dt className="text-guild-muted">Recorded receipts</dt><dd className="font-semibold">{formatRupees(r.paidPaise)}</dd></div><div><dt className="text-guild-muted">Outstanding</dt><dd className="font-semibold">{r.outstandingPaise===null?"Not invoiced":formatRupees(r.outstandingPaise)}</dd></div></dl></Link>)}</div>:<p className="mt-6 rounded-lg border border-guild-line bg-white p-5">No confirmed commercial records on this page. Managers can confirm actual joining from a hired recruitment record.</p>}
+  <nav aria-label="Commercial pagination" className="mt-5 flex gap-4 text-sm">{result.page>1&&<Link prefetch={false} href={"?page="+(result.page-1)} className="underline">Previous</Link>}{result.hasNext&&<Link prefetch={false} href={"?page="+(result.page+1)} className="underline">Next</Link>}</nav></section>;
+}

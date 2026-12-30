@@ -68,6 +68,18 @@ describe("scoped live repository boundary",()=>{
     mocks.audit.mockRejectedValue(new Error("audit unavailable"));
     await expect(getLead("lead-a")).rejects.toThrow("audit unavailable");
   });
+  it("pages staff without accepting a cursor from a different team",async()=>{
+    mocks.session.mockResolvedValue({status:"authenticated",actor:{...actor,roles:["owner"]}});
+    const rows=Array.from({length:26},(_,i)=>({$id:"staff-"+i,authUserId:"staff-"+i,teamId:"team-a",displayName:"Synthetic",active:true,timezone:"Asia/Kolkata"}));
+    mocks.list.mockResolvedValue({rows});
+    const first=await listStaffProfiles();
+    expect(first?.profiles).toHaveLength(25);expect(first?.nextCursor).toBe("staff-24");
+    mocks.get.mockResolvedValue({...rows[24],teamId:"other"});
+    expect(await listStaffProfiles("staff-24")).toBeNull();
+    mocks.get.mockResolvedValue(rows[24]);mocks.list.mockResolvedValue({rows:rows.slice(25)});
+    expect((await listStaffProfiles("staff-24"))?.profiles[0].id).toBe("staff-25");
+    expect(mocks.list.mock.lastCall?.[0].queries.join(" ")).toContain("cursorAfter");
+  });
   it("allows owner-only directory, restricts to their team, does not pretend role is profile-derived",async()=>{
     expect(await listStaffProfiles()).toBeNull();
     mocks.session.mockResolvedValue({status:"authenticated",actor:{...actor,roles:["owner"]}});

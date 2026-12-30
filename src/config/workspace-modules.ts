@@ -1,6 +1,7 @@
 import {authorize} from "@/server/authorization/policy";
 import {leadListScope} from "@/server/authorization/lead-scope";
 import type {StaffIdentity} from "@/domains/identity/staff";
+import {getCommercialReadConfig} from "./commercial-env";
 import {getRecruitmentConfig} from "./recruitment-env";
 import {getJobsConfig} from "./jobs-env";
 import {getVerificationConfig,notificationMonitorEnabled} from "./verification-env";
@@ -16,6 +17,7 @@ export function workspaceModules(actor:StaffIdentity,env:Record<string,string|un
     {path:"verification",label:"Verification checks",description:"Review independent check outcomes.",visible:!!getVerificationConfig(env)&&actor.roles.some(r=>r==="manager"||r==="verifier")},
     {path:"notifications",label:"Notification delivery",description:"Review provider delivery states.",visible:notificationMonitorEnabled(env)&&authorize(actor,"notifications.read",team)},
     {path:"jobs",label:"Job publishing",description:"Review job listings and scoped applications.",visible:!!getJobsConfig(env)&&actor.roles.some(r=>["manager","recruiter","publisher"].includes(r))},
+    {path:"commercial",label:"Commercial records",description:"Confirmed placements and externally reconciled invoices and receipts.",visible:!!getCommercialReadConfig(env)&&authorize(actor,"commercial.read",team)},
     {path:"privacy",label:"Inquiries & privacy",description:"Review requests and verify consent withdrawals.",visible:authorize(actor,"consent.manage",team)},
     {path:"staff",label:"Staff directory",description:"Manage staff accounts and access.",visible:authorize(actor,"staff.manage")},
     {path:"system",label:"System readiness",description:"Inspect configuration gates and provider read probes.",visible:authorize(actor,"staff.manage")},
