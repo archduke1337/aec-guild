@@ -89,3 +89,8 @@ complete pure staff allow/deny matrix and external portal scope.
 
 See [Phase 8](PHASE_EIGHT_REMEDIATION.md) for new gates, UID-based workflows,
 provider acceptance requirements and remaining gaps.
+
+Phase 9 adds `/portal/[kind]/privacy`, `/portal/employer/organizations`,
+`/workspace/organizations/[id]/access`, and staff reissue/role replacement,
+with separate staging attestations. See [account governance](PHASE_NINE_ACCOUNT_GOVERNANCE.md)
+for exact limits, verification and safe reconciliation.

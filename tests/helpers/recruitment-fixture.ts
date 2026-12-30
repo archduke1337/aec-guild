@@ -21,7 +21,8 @@ import phase5 from "../../appwrite/schema/005-phase-five.json";
 import phase6 from "../../appwrite/schema/006-phase-six.json";
 import phase7 from "../../appwrite/schema/007-portals.json";
 import phase8 from "../../appwrite/schema/008-portal-recruitment.json";
-for(const version of [phase1,phase2,phase3,phase4,phase5,phase6,phase7,phase8])for(const table of version.tables){
+import phase9 from "../../appwrite/schema/009-account-governance.json";
+for(const version of [phase1,phase2,phase3,phase4,phase5,phase6,phase7,phase8,phase9])for(const table of version.tables){
   const spec=manifest.get(table.id)??{fields:new Set<string>(),required:new Set<string>()};
   for(const col of table.columns){spec.fields.add(col.key);if(col.required)spec.required.add(col.key);}
   manifest.set(table.id,spec);
@@ -50,15 +51,16 @@ export function fixture(){
     }),
     createTransaction:vi.fn(async()=>{const id=randomUUID();txs.set(id,{rows:new Map(committed),changes:new Set(),baseline:new Map(committed)});return {$id:id};}),
     createRow:vi.fn(async(p:Params)=>{
-      expect(p.permissions).toEqual([]);if(!p.transactionId)expect(p.tableId).toBe("audit_logs");
+      expect(p.permissions).toEqual([]);if(!p.transactionId)expect(["audit_logs","staff_lifecycle_locks","staff_profiles"]).toContain(p.tableId);
       if(p.tableId===state.failOn)throw Error("provider unavailable");
       const spec=manifest.get(p.tableId)!;expect(spec).toBeTruthy();
       expect(Object.keys(p.data!).every(field=>spec.fields.has(field))).toBe(true);
       expect([...spec.required].every(field=>p.data![field]!==undefined)).toBe(true);
       const k=key(p.tableId,p.rowId),map=rows(p.transactionId);
       if(map.has(k))throw {code:409};
-      map.set(k,{$id:p.rowId,$permissions:[],$createdAt:date,...p.data});if(p.transactionId)txs.get(p.transactionId)!.changes.add(k);return {};
+      map.set(k,{$id:p.rowId,$permissions:[],$createdAt:date,...p.data});if(p.transactionId)txs.get(p.transactionId)!.changes.add(k);return map.get(k)!;
     }),
+    deleteRow:vi.fn(async(p:Params)=>{expect(p.tableId).toBe("staff_lifecycle_locks");expect(p.transactionId).toBeUndefined();committed.delete(key(p.tableId,p.rowId));return {};}),
     updateRow:vi.fn(async(p:Params)=>{
       expect(p.permissions).toEqual([]);expect(p.transactionId).toBeTruthy();
       const spec=manifest.get(p.tableId)!;expect(Object.keys(p.data!).every(field=>spec.fields.has(field))).toBe(true);

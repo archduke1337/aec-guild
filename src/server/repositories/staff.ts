@@ -23,7 +23,7 @@ export async function listStaffProfiles() {
   const profiles=scoped.map(p=>{
     const match=verified.filter(m=>m.userId===p.$id),member=match.length===1?match[0]:null;
     const roles=member?staffRoles.filter(role=>member.roles.includes(role)):null;
-    return {id:p.$id,name:p.displayName,active:p.active,timezone:p.timezone,roles,manageable:!!member&&manageableStaff(actor,p.$id,member),enrolled:p.operatorEnrolled===true};
+    return {id:p.$id,name:p.displayName,active:p.active,timezone:p.timezone,roles,manageable:!!member&&manageableStaff(actor,p.$id,member),enrolled:p.operatorEnrolled===true,pending:p.operatorEnrolled===false};
   });
   await audit({actorId:actor.userId,action:"staff.directory.read",resourceType:"staff",outcome:"allowed"});
   return {profiles,truncated:result.rows.length===50};

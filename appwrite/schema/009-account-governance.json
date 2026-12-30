@@ -1,0 +1,152 @@
+{
+  "version": 9,
+  "tables": [
+    {
+      "id": "organization_memberships",
+      "columns": [
+        {
+          "key": "teamId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "organizationId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "portalUserId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "sourceLeadId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "sourceRef",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "status",
+          "type": "varchar",
+          "size": 16,
+          "required": true
+        },
+        {
+          "key": "verifiedBy",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "reviewRef",
+          "type": "varchar",
+          "size": 120,
+          "required": true
+        },
+        {
+          "key": "revokedBy",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "revision",
+          "type": "integer",
+          "min": 1,
+          "max": 2147483647,
+          "required": true
+        },
+        {
+          "key": "verifiedAt",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "key": "revokedAt",
+          "type": "datetime",
+          "required": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "org_member",
+          "type": "unique",
+          "columns": [
+            "teamId",
+            "organizationId",
+            "portalUserId"
+          ]
+        },
+        {
+          "key": "team_account_status",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "portalUserId",
+            "status"
+          ]
+        },
+        {
+          "key": "team_org",
+          "type": "key",
+          "columns": [
+            "teamId",
+            "organizationId"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "staff_lifecycle_locks",
+      "columns": [
+        {
+          "key": "teamId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "userId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "nonce",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "operation",
+          "type": "varchar",
+          "size": 32,
+          "required": true
+        },
+        {
+          "key": "acquiredAt",
+          "type": "datetime",
+          "required": true
+        }
+      ],
+      "indexes": [
+        {
+          "key": "team",
+          "type": "key",
+          "columns": [
+            "teamId"
+          ]
+        }
+      ]
+    }
+  ]
+}

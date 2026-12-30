@@ -1,4 +1,4 @@
-# Implementation status — Phase 8 audit remediation
+# Implementation status — Phase 9 account governance
 
 ## Implemented in source
 - Phase 0 public site, offline-only PWA; Phase 1 staff SSR auth, MFA/recovery,
@@ -210,3 +210,29 @@ privacy self-service, invitation recovery and actual provider UAT remain open.
   missing binary. Other interactive suites were not run. No browser UAT or
   live Appwrite staging release is claimed. Existing isolated fixtures remain
   in CI; a usable Chromium installation is needed for the remaining checks.
+
+## Phase 9 — account governance (30 December 2026)
+
+See [Phase 9](PHASE_NINE_ACCOUNT_GOVERNANCE.md) for account-scope consent,
+verified employer membership, staff lifecycle locks, invite reservation and
+reissue, suspended-only role replacement, and pending operator/production
+acceptance. Additive schema v9: 27 private tables; no live changes. New
+attestations default false; password-only pilot unchanged.
+
+### Phase 9 verification
+- Offline schema v9 inventory passed (27 private tables).
+- `pnpm check` passed: 176/176 Vitest tests (27 files), TypeScript, Next.js
+  production build. Initial lint reported one unused import; removed it and
+  reran lint and types after the final test-only changes.
+- 6/6 real HTTP-only Playwright checks against the built local application
+  in desktop/mobile project configurations: new privacy and organization
+  routes, private redirects, denied invalid route/type, closed mutation routes,
+  no-store, role chooser and PWA manifest. Interactive Chromium remains
+  unavailable (wrapper points at missing binary); no browser UAT claim.
+- Modeled provider tests include canonical consent withdrawal, rollback and
+  ambiguous commit, two employer accounts in one approved org versus outsiders,
+  revocation and source consent withdrawal, owner-only invite reservation,
+  reissue and suspended role changes, exclusive lock contention and failures.
+  Actual provider SDK transaction/membership semantics, data permission and
+  physical-device tests remain pending. No new production migration, flag
+  changes, deployment or live records in this increment.
