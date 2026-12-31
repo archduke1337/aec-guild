@@ -19,7 +19,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{notice?
       {result.profiles.map(profile=><li key={profile.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
         <div className="min-w-0"><p className="break-words font-semibold">{profile.name}</p><p className="mt-1 text-xs text-guild-muted">{profile.roles?.length?profile.roles.join(" · "):"Membership unavailable"} · {profile.timezone}</p><p className="mt-1 text-sm">{profile.active?"Profile active":profile.enrolled?"Suspended":"Inactive / provisioning incomplete"}</p></div>
         {process.env.APPWRITE_API_KEY&&profile.manageable&&(profile.active||profile.enrolled)&&<form method="post" action="/api/v1/staff/status"><input type="hidden" name="userId" value={profile.id}/><input type="hidden" name="action" value={profile.active?"suspend":"reactivate"}/><button type="submit" className="rounded-md border px-3 py-2 text-sm font-semibold">{profile.active?"Suspend access":"Reactivate access"}</button></form>}
-        {lifecycle&&profile.manageable&&!profile.active&&profile.enrolled&&profile.roles?.length===1&&<StaffLifecycleControls id={profile.id} mode="role" role={profile.roles[0]}/>}
+        {lifecycle&&profile.manageable&&!profile.active&&profile.enrolled&&profile.roles?.length===1&&<StaffLifecycleControls id={profile.id} role={profile.roles[0]}/>}
       </li>)}
       {!result.profiles.length&&<li className="p-4 text-sm">No staff profiles.</li>}
     </ul>

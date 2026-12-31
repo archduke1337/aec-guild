@@ -3,6 +3,17 @@
 **Delivery partner:** Zocav  
 **Purpose:** Build-ready product, architecture, implementation and release specification.
 
+## Current scope amendment — 1 January 2027
+
+This document preserves the original planning baseline. Later approved work
+supersedes the baseline exclusions below: candidate and employer email/password
+accounts are implemented, Appwrite is self-hosted, and direct owner-managed
+staff creation replaces invitation activation. MFA and SMTP remain deferred
+at the owner's request. Phase 11 is an authentication pilot, not acceptance
+of all recruitment, publishing, verification or commercial workflows.
+See STATUS.md and PHASE_ELEVEN_PRODUCTION_ACCOUNT_RELEASE.md for evidence.
+Historical schedules, proposed pricing and approval gates are not live claims.
+
 ## 0. Authority and scope
 
 This plan consolidates the 14-page AEC Guild Website Blueprint (V1), the Competitive Intelligence & Business Strategy Report, and the subsequent project decisions. The original website's primary goal remains qualified employer requirements; the secondary goal is professional registrations. The project is now expanded to include a staff-operated recruitment workspace, a simple public job board, evidence-based manual verification and an installable PWA. These are product decisions from the planning discussion, not evidence of a signed statement of work. Public candidate/employer accounts and online payments are deliberately excluded from V1.
