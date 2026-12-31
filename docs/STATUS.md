@@ -284,3 +284,40 @@ or commercial process gates changed.
 
 - Local release gate: lint, typecheck, 31 unit files (192 tests), production
   build, and all 10 desktop/mobile HTTP-only checks passed.
+
+## Follow-up audit — 1 January 2027
+
+Production deployment dpl_3UYboaTs71LoGMdTBSZbQw7pcycL was rechecked READY.
+Public health, all three login pages, logo and favicon returned HTTP 200;
+workspace/admin denied anonymous navigation and activation redirected to login.
+This is not evidence of authenticated role acceptance. Previous temporary
+smoke logs and credentials did not survive workspace restart; final test-user
+cleanup cannot be inferred from the earlier test launch.
+
+Current remediation removes obsolete activation-code UI from staff lifecycle
+controls and excludes no-op role replacements. The role-change backend still
+requires suspended/enrolled staff and owner authorization. Historical internal
+invitation primitives remain for schema compatibility. CI now retains browser
+diagnostics for seven days and disables Next.js telemetry. Master plan now
+explicitly records the approved self-hosted Appwrite and account scope changes.
+
+Outstanding release work, not represented as complete:
+
+| Area | Remaining acceptance or implementation |
+| --- | --- |
+| Identity | Authenticated smoke for all eight roles; verify exact synthetic cleanup and failed provisioning reconciliation |
+| Recruitment/jobs | Actual provider transactions, permissions/concurrency, publishing/expiry and ATS workflow acceptance |
+| Privacy | Approved consent text and retention rules; correction/export/deletion and evidence governance |
+| Organization access | Authority review, multi-mandate consolidation and membership lifecycle UAT |
+| Commercial | Approved correction/credit/replacement policy and accounting integration |
+| Operations | Backup/restore rehearsal, scheduled worker execution and notification delivery |
+| Browser/PWA | Interactive mobile/desktop and physical-device installation/offline acceptance |
+
+Browser installation failed because the download endpoint was unavailable in
+this executor. SMTP and MFA remain intentionally deferred by the owner; these
+are not silently enabled as part of audit remediation. Closed business release
+gates are not replaced with fabricated approval attestations.
+
+Validation: telemetry-disabled `pnpm check` passed (lint, types, 193 tests in
+32 files, production build). All 10 HTTP-only Playwright checks passed against
+the final local build. Interactive browser tests remain unverified.
