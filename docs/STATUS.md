@@ -321,3 +321,24 @@ gates are not replaced with fabricated approval attestations.
 Validation: telemetry-disabled `pnpm check` passed (lint, types, 193 tests in
 32 files, production build). All 10 HTTP-only Playwright checks passed against
 the final local build. Interactive browser tests remain unverified.
+
+## Dashboard and account workflow increment — 2 January 2027
+
+Staff overview now loads bounded record previews through the existing authorized,
+consent-scoped repository functions: leads, candidates, mandates, pipeline,
+follow-ups, jobs, verification, commercial and staff directory. Only permitted,
+released modules are queried. Each preview links to the existing workflow; it
+is not an aggregate count or complete queue. Empty and unavailable states differ,
+individual provider failures do not blank the whole dashboard, and a loading
+boundary covers slow requests. Unreleased modules still require their gates.
+
+Candidate/employer dashboard includes an authenticated account-profile JSON
+export with explicit field projection, attachment response and no-store headers.
+It is explicitly not a full recruitment/evidence export. Authenticated consent
+withdrawal no longer depends on recruitment read-release attestation, while
+its own privacy attestation and auth configuration remain required. Removed
+an unreachable invitation-code response from the retired reissue route.
+
+External ATS/accounting and SMTP/MFA remain deferred. Full data correction,
+retention/deletion, live all-role acceptance, scheduler/backup verification and
+interactive browser/PWA UAT are not completed by this increment.

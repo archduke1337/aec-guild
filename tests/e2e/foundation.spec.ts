@@ -177,3 +177,12 @@ test("password-only staff provisioning HTTP gates",async({request})=>{
    const r=await request.post(path,{data:{}});expect(r.status()).toBe(503);expect(r.headers()["cache-control"]).toContain("no-store");
  }
 });
+
+test("account export HTTP authorization",async({request})=>{
+  for(const kind of ["candidate","employer"]){
+    const r=await request.get(`/api/v1/portal/${kind}/export`);
+    expect(r.status()).toBe(401);expect(r.headers()["cache-control"]).toContain("no-store");
+    expect(await r.json()).toEqual({ok:false});
+  }
+  expect((await request.get("/api/v1/portal/owner/export")).status()).toBe(404);
+});
