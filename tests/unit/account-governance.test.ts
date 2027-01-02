@@ -107,6 +107,7 @@ describe("explicit employer organization membership ABAC",()=>{
 describe("release isolation",()=>{
   const env={APPWRITE_ENDPOINT:"https://example.invalid/v1",APPWRITE_PROJECT_ID:"test",APPWRITE_API_KEY:"synthetic-key",APP_BASE_URL:"https://guild.example.invalid",APPWRITE_REQUIRE_MFA:"false",AEC_PORTAL_RECRUITMENT_STAGING_VERIFIED:"true",AEC_PORTAL_PRIVACY_STAGING_VERIFIED:"true",AEC_ORGANIZATION_ACCESS_STAGING_VERIFIED:"true",AEC_ORGANIZATION_ACCESS_ENABLED:"false",AEC_STAFF_LIFECYCLE_STAGING_VERIFIED:"true",AEC_RECRUITMENT_ENABLED:"false"};
   it("withdrawal/revocation stay available when new ingestion or access is disabled",()=>{
+    expect(getPortalPrivacyConfig({...env,AEC_PORTAL_RECRUITMENT_STAGING_VERIFIED:"false",AEC_INTAKE_ENABLED:"false"})).not.toBeNull();
     expect(getPortalPrivacyConfig(env)).not.toBeNull();expect(getOrganizationGovernanceConfig(env)).not.toBeNull();
     expect(getOrganizationAccessConfig(env)).toBeNull();expect(getStaffLifecycleConfig(env)).not.toBeNull();
     expect(getPortalPrivacyConfig({...env,AEC_PORTAL_PRIVACY_STAGING_VERIFIED:"false"})).toBeNull();

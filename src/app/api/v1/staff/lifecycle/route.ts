@@ -18,7 +18,6 @@ export async function POST(request:Request){
     const input=staffLifecycleInput.safeParse(Object.fromEntries(form));if(!input.success)return fail(400);if(input.data.action==="reissue")return fail(410);
     if(!await allowLogin(session.actor.userId,cfg.APPWRITE_LOGIN_RATE_SECRET,"staff_invite"))return fail(429);
     const result=await changeStaffLifecycle(createRuntimeClient(),session.actor,input.data);
-    if(result.kind==="reissued")return NextResponse.json({ok:true,code:result.code,expiresAt:result.expiresAt},{status:200,headers});
     if(result.kind==="saved")return NextResponse.json({ok:true},{status:200,headers});
     return fail(result.kind==="denied"?403:result.kind==="busy"?409:503);
   }catch{return fail(503);}

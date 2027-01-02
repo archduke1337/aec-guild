@@ -4,7 +4,7 @@ import { getRecruitmentConfig } from "./recruitment-env";
 
 /** Withdrawal must not require processing, intake, publication or marketing gates. */
 export function getPortalPrivacyConfig(env:Record<string,string|undefined>){
-  return env.AEC_PORTAL_PRIVACY_STAGING_VERIFIED==="true"?getPortalReadConfig(env):null;
+  return env.AEC_PORTAL_PRIVACY_STAGING_VERIFIED==="true"?getAuthConfig(env):null;
 }
 /** Revocation/read of the operator register remains possible after access closes. */
 export function getOrganizationGovernanceConfig(env:Record<string,string|undefined>){

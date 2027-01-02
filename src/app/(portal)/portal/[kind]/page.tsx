@@ -55,7 +55,7 @@ export default async function Page({params,searchParams}:{params:Promise<{kind:s
             {!intake&&<p className="mt-3 text-sm">Recruitment intake is not open yet.</p>}
             {candidate&&registered&&<p className="mt-3 text-sm">Your recruitment profile is linked to this account.</p>}
           </section>
-          <section className="rounded-lg border border-guild-line bg-white p-5"><h2 className="font-semibold">Account access</h2><Link href={root+"/privacy"} className="mt-3 block text-sm underline">Privacy and consent</Link>{!candidate&&<Link href={root+"/organizations"} className="mt-3 block text-sm underline">My organizations</Link>}<p className="mt-2 text-sm text-guild-muted">Email recovery is currently unavailable. No staff-only information is shared here.</p>{!candidate&&<p className="mt-3 text-sm">Only requests submitted through your own account appear here. Verified organization memberships are separate.</p>}</section>
+          <section className="rounded-lg border border-guild-line bg-white p-5"><h2 className="font-semibold">Account access</h2><a href={"/api/v1"+root+"/export"} className="mt-3 block text-sm underline">Download account profile (JSON)</a><Link href={root+"/privacy"} className="mt-3 block text-sm underline">Privacy and consent</Link>{!candidate&&<Link href={root+"/organizations"} className="mt-3 block text-sm underline">My organizations</Link>}<p className="mt-2 text-sm text-guild-muted">Email recovery is currently unavailable. No staff-only information is shared here.</p>{!candidate&&<p className="mt-3 text-sm">Only requests submitted through your own account appear here. Verified organization memberships are separate.</p>}</section>
         </aside>
       </div>
     </main>
